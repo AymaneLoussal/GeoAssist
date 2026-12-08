@@ -20,6 +20,9 @@ export const errorHandler = (err, req, res, next) => {
     statusCode = 409;
     const field = Object.keys(err.keyPattern || {})[0] || "field";
     message = `Duplicate value for ${field}`;
+  } else if (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError") {
+    statusCode = 401;
+    message = "Invalid or expired token";
   }
 
   res.status(statusCode).json({
