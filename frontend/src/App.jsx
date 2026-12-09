@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { AuthProvider, getHomePathByRole, useAuth } from "./context/AuthContext.jsx";
 import ClientDashboardPage from "./pages/ClientDashboardPage.jsx";
+import ClientSitesPage from "./pages/ClientSitesPage.jsx";
+import ClientLayout from "./components/ClientLayout.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import TechnicianDashboardPage from "./pages/TechnicianDashboardPage.jsx";
 
@@ -36,7 +38,19 @@ function App() {
             path="/client"
             element={
               <ProtectedRoute allowedRoles={["client"]}>
-                <ClientDashboardPage />
+                <ClientLayout>
+                  <ClientDashboardPage />
+                </ClientLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/client/sites"
+            element={
+              <ProtectedRoute allowedRoles={["client"]}>
+                <ClientLayout>
+                  <ClientSitesPage />
+                </ClientLayout>
               </ProtectedRoute>
             }
           />

@@ -1,0 +1,101 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
+import { chromium } from "playwright-core";
+import { createServer } from "vite";
+
+const requireBackend = createRequire(new URL("../../backend/package.json", import.meta.url));
+const mongoose = requireBackend("mongoose");
+const bcrypt = requireBackend("bcryptjs");
+
+test("client sites, active sectors and page states", async () => {
+  assert.ok(process.env.TEST_MONGODB_URI, "Set TEST_MONGODB_URI to a MongoDB replica set URI");
+  const browserPath = process.env.BROWSER_PATH || [
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  ].find(existsSync);
+  assert.ok(browserPath && existsSync(browserPath), "Set BROWSER_PATH to Chrome or Edge");
+  const databaseName = `geoassist_sites_browser_${randomUUID().replaceAll("-", "")}`;
+  process.env.JWT_SECRET = randomUUID();
+  let api;
+  let vite;
+  let browser;
+
+  try {
+    await mongoose.connect(process.env.TEST_MONGODB_URI, { dbName: databaseName });
+    const { default: User } = await import("../../backend/src/models/User.js");
+    const { default: Secteur } = await import("../../backend/src/models/Secteur.js");
+    const { default: Site } = await import("../../backend/src/models/Site.js");
+    const password = "test-password";
+    const hash = await bcrypt.hash(password, 10);
+    const client = await User.create({ nom: "Premier client", email: "one@example.test", password: hash, role: "client" });
+    const other = await User.create({ nom: "Autre client", email: "two@example.test", password: hash, role: "client" });
+    const empty = await User.create({ nom: "Client vide", email: "empty@example.test", password: hash, role: "client" });
+    const active = await Secteur.create({ code: "ACT", libelle: "Secteur actif", actif: true });
+    const inactive = await Secteur.create({ code: "INA", libelle: "Ancien secteur", actif: false });
+    const localisation = { type: "Point", coordinates: [-7.6, 33.5] };
+    await Site.create([
+      { nom: "Site principal", adresse: "Adresse principale", secteur: active.id, client: client.id, localisation },
+      { nom: "Ancien site", adresse: "Ancienne adresse", secteur: inactive.id, client: client.id, localisation },
+      { nom: "Site privé", adresse: "Adresse privée", secteur: active.id, client: other.id, localisation },
+    ]);
+    const { default: app } = await import("../../backend/src/app.js");
+    api = app.listen(0, "127.0.0.1");
+    await new Promise((resolve) => api.once("listening", resolve));
+    vite = await createServer({ server: { host: "127.0.0.1", port: 0, proxy: { "/api": { target: `http://127.0.0.1:${api.address().port}`, changeOrigin: true } } } });
+    await vite.listen();
+    const base = `http://127.0.0.1:${vite.httpServer.address().port}`;
+    browser = await chromium.launch({ executablePath: browserPath, headless: true });
+    const page = await browser.newPage({ viewport: { width: 375, height: 800 } });
+    await page.goto(`${base}/client/sites`);
+    await page.waitForURL("**/login");
+    await page.locator("#email").fill("one@example.test");
+    await page.locator("#password").fill(password);
+    await page.getByRole("button", { name: "Se connecter" }).click();
+    await page.waitForURL("**/client");
+    await page.getByRole("link", { name: "Mes sites", exact: true }).click();
+    await page.getByText("Site principal").waitFor();
+    assert.equal(await page.getByText("Adresse principale").count(), 1);
+    assert.equal(await page.getByText("Ancien site").count(), 1);
+    assert.equal(await page.getByText("Ancien secteur", { exact: false }).count(), 1);
+    assert.equal(await page.getByText("(inactif)").count(), 1);
+    assert.equal(await page.getByText("Site privé").count(), 0);
+    const sectorSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Secteurs actifs" }) });
+    assert.equal(await sectorSection.getByText("Secteur actif").count(), 1);
+    assert.equal(await sectorSection.getByText("Ancien secteur").count(), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+
+    await page.route("**/api/sites", async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await route.continue();
+    });
+    await page.reload();
+    await page.getByRole("status").filter({ hasText: "Chargement" }).waitFor();
+    await page.getByText("Site principal").waitFor();
+    await page.unroute("**/api/sites");
+    await page.route("**/api/sites", (route) => route.fulfill({ status: 500, contentType: "application/json", body: '{}' }));
+    await page.reload();
+    await page.getByRole("alert").waitFor();
+    await page.unroute("**/api/sites");
+    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await page.waitForURL("**/login");
+    await page.locator("#email").fill(empty.email);
+    await page.locator("#password").fill(password);
+    await page.getByRole("button", { name: "Se connecter" }).click();
+    await page.waitForURL("**/client");
+    await page.getByRole("link", { name: "Mes sites", exact: true }).click();
+    await page.getByText("Vous n'avez pas encore de site.").waitFor();
+    assert.equal(await page.getByText("Site principal").count(), 0);
+    await page.route("**/api/secteurs?*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: "[]" }));
+    await page.reload();
+    await page.getByText("Aucun secteur actif disponible.").waitFor();
+  } finally {
+    if (browser) await browser.close();
+    if (vite) await vite.close();
+    if (api) await new Promise((resolve) => api.close(resolve));
+    if (mongoose.connection.readyState === 1) await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  }
+});
