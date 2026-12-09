@@ -6,6 +6,7 @@ import jwt from "jsonwebtoken";
 import User from "../src/models/User.js";
 import Secteur from "../src/models/Secteur.js";
 import Site from "../src/models/Site.js";
+import Intervention from "../src/models/Intervention.js";
 
 test("clients see the requested sectors and only their own sites", async () => {
   assert.ok(process.env.TEST_MONGODB_URI, "Set TEST_MONGODB_URI to a MongoDB replica set URI");
@@ -71,6 +72,25 @@ test("clients see the requested sectors and only their own sites", async () => {
     assert.equal(created.client, client.id);
     assert.deepEqual(created.localisation.coordinates, [-7.6, 33.5]);
     assert.equal((await Site.findById(created._id)).client.toString(), client.id);
+    const patch = (id, body, user) => fetch(base + "/sites/" + id, {
+      method: "PATCH", headers: { "Content-Type": "application/json", ...(user ? { Authorization: `Bearer ${token(user)}` } : {}) }, body: JSON.stringify(body),
+    });
+    assert.equal((await patch(created._id, { nom: "Modifié", localisation: { type: "Point", coordinates: [1, 2] } }, client)).status, 200);
+    assert.equal((await patch(created._id, { nom: "Autre" }, other)).status, 404);
+    assert.equal((await patch("invalid", { nom: "Autre" }, client)).status, 400);
+    assert.equal((await patch(new mongoose.Types.ObjectId().toString(), { nom: "Autre" }, client)).status, 404);
+    assert.equal((await patch(created._id, { secteur: inactive.id }, client)).status, 400);
+    assert.equal((await patch(created._id, { secteur: new mongoose.Types.ObjectId().toString() }, client)).status, 404);
+    assert.equal((await patch(created._id, { localisation: { type: "Point", coordinates: [200, 0] } }, client)).status, 400);
+    assert.equal((await patch(created._id, { client: other.id }, client)).status, 400);
+    assert.equal((await patch(created._id, { nom: "Autre" })).status, 401);
+    assert.equal((await patch(created._id, { nom: "Autre" }, technician)).status, 403);
+    await Intervention.create({ titre: "Panne test", description: "Description test", site: created._id, secteur: active.id, client: client.id, localisation });
+    assert.equal((await patch(created._id, { nom: "Après intervention", adresse: "Adresse modifiée" }, client)).status, 200);
+    assert.equal((await patch(created._id, { secteur: inactive.id }, client)).status, 409);
+    assert.equal((await patch(created._id, { localisation }, client)).status, 409);
+    const lockedSites = await (await get("/sites", client)).json();
+    assert.equal(lockedSites.find((site) => site._id === created._id).hasInterventions, true);
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     if (mongoose.connection.readyState === 1) await mongoose.connection.dropDatabase();

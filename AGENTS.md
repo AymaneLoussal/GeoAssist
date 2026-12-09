@@ -19,3 +19,4 @@
 - Update Jira to reflect actual results and report completed work.
 - Create a pull request for each completed feature. Merge only when acceptance criteria pass, tests succeed and there are no conflicts. If pull request tools are unavailable, provide the compare URL.
 - Preserve local changes and database records. Never force push or rewrite Git history.
+- Intervention creation must follow `backend/INTERVENTION_SITE_CONSISTENCY.md` so concurrent site edits remain consistent.
