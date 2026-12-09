@@ -9,6 +9,7 @@ function ClientSitesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [editingSite, setEditingSite] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -39,10 +40,11 @@ function ClientSitesPage() {
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {!loading && !error && (
         <>
-          <CreateSiteForm secteurs={secteurs} onCreated={async () => {
+          <CreateSiteForm key={editingSite?._id || "new"} site={editingSite} secteurs={secteurs} onCancel={() => setEditingSite(null)} onCreated={async () => {
             const updatedSites = await fetchSites();
             setSites(updatedSites);
-            setSuccess("Site créé avec succès.");
+            setSuccess(editingSite ? "Site modifié avec succès." : "Site créé avec succès.");
+            setEditingSite(null);
           }} />
           {success && <p role="status" className="rounded-lg bg-green-50 p-4 text-sm text-green-700">{success}</p>}
           <section aria-labelledby="sites-title" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
@@ -54,6 +56,7 @@ function ClientSitesPage() {
                     <h4 className="font-semibold text-slate-900">{site.nom}</h4>
                     <p className="mt-1 text-sm text-slate-600">{site.adresse}</p>
                     <p className="mt-3 text-sm text-slate-700">Secteur : {site.secteur?.libelle || "Non disponible"}{site.secteur?.actif === false && <span className="ml-2 text-slate-500">(inactif)</span>}</p>
+                    <button type="button" onClick={() => { setEditingSite(site); setSuccess(""); }} className="mt-3 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Modifier</button>
                   </li>
                 ))}
               </ul>

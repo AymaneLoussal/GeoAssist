@@ -28,6 +28,7 @@ test("client sites, active sectors and page states", async () => {
     const { default: User } = await import("../../backend/src/models/User.js");
     const { default: Secteur } = await import("../../backend/src/models/Secteur.js");
     const { default: Site } = await import("../../backend/src/models/Site.js");
+    const { default: Intervention } = await import("../../backend/src/models/Intervention.js");
     const password = "test-password";
     const hash = await bcrypt.hash(password, 10);
     const client = await User.create({ nom: "Premier client", email: "one@example.test", password: hash, role: "client" });
@@ -41,6 +42,8 @@ test("client sites, active sectors and page states", async () => {
       { nom: "Ancien site", adresse: "Ancienne adresse", secteur: inactive.id, client: client.id, localisation },
       { nom: "Site privé", adresse: "Adresse privée", secteur: active.id, client: other.id, localisation },
     ]);
+    const lockedSite = await Site.findOne({ nom: "Ancien site" });
+    await Intervention.create({ titre: "Panne test", description: "Description test", site: lockedSite.id, secteur: inactive.id, client: client.id, localisation });
     const { default: app } = await import("../../backend/src/app.js");
     api = app.listen(0, "127.0.0.1");
     await new Promise((resolve) => api.once("listening", resolve));
@@ -62,6 +65,21 @@ test("client sites, active sectors and page states", async () => {
     assert.equal(await page.getByText("Ancien secteur", { exact: false }).count(), 1);
     assert.equal(await page.getByText("(inactif)").count(), 1);
     assert.equal(await page.getByText("Site privé").count(), 0);
+    const oldCard = page.locator("li").filter({ has: page.getByRole("heading", { name: "Ancien site" }) });
+    await oldCard.getByRole("button", { name: "Modifier" }).click();
+    const editForm = page.locator("form");
+    assert.equal(await editForm.getByLabel("Secteur").isDisabled(), true);
+    await page.getByText("Position figée après signalement").waitFor();
+    await editForm.getByLabel("Nom", { exact: true }).fill("Ancien site modifié");
+    await editForm.getByRole("button", { name: "Enregistrer" }).click();
+    await page.getByText("Site modifié avec succès.").waitFor();
+    await page.getByRole("heading", { name: "Ancien site modifié" }).waitFor();
+    const activeCard = page.locator("li").filter({ has: page.getByRole("heading", { name: "Site principal" }) });
+    await activeCard.getByRole("button", { name: "Modifier" }).click();
+    assert.equal(await page.locator("form").getByLabel("Secteur").isEnabled(), true);
+    await page.locator("form").getByLabel("Adresse").fill("Adresse actualisée");
+    await page.locator("form").getByRole("button", { name: "Enregistrer" }).click();
+    await page.getByText("Adresse actualisée").waitFor();
     const sectorSection = page.locator("section").filter({ has: page.getByRole("heading", { name: "Secteurs actifs" }) });
     assert.equal(await sectorSection.getByText("Secteur actif").count(), 1);
     assert.equal(await sectorSection.getByText("Ancien secteur").count(), 0);

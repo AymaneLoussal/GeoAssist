@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const isValidCoordinates = (coordinates) => {
+export const isValidCoordinates = (coordinates) => {
   if (!Array.isArray(coordinates) || coordinates.length !== 2) {
     return false;
   }
