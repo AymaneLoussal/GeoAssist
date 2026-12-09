@@ -7,6 +7,7 @@ import User from "../src/models/User.js";
 import Secteur from "../src/models/Secteur.js";
 import Site from "../src/models/Site.js";
 import Intervention from "../src/models/Intervention.js";
+import { lockSiteForIntervention } from "../src/services/interventionSiteService.js";
 
 test("clients see the requested sectors and only their own sites", async () => {
   assert.ok(process.env.TEST_MONGODB_URI, "Set TEST_MONGODB_URI to a MongoDB replica set URI");
@@ -91,6 +92,21 @@ test("clients see the requested sectors and only their own sites", async () => {
     assert.equal((await patch(created._id, { localisation }, client)).status, 409);
     const lockedSites = await (await get("/sites", client)).json();
     assert.equal(lockedSites.find((site) => site._id === created._id).hasInterventions, true);
+    const raceSite = await Site.create({ nom: "Site concurrent", adresse: "Adresse concurrente", client: client.id, secteur: active.id, localisation });
+    const session = await mongoose.startSession();
+    try {
+      const [updateResponse] = await Promise.all([
+        patch(raceSite.id, { localisation: { type: "Point", coordinates: [3, 4] } }, client),
+        session.withTransaction(async () => {
+          const locked = await lockSiteForIntervention(raceSite.id, client.id, session);
+          await Intervention.create([{ titre: "Panne concurrente", description: "Description concurrente", site: locked.id, secteur: locked.secteur, client: client.id, localisation: locked.localisation }], { session });
+        }),
+      ]);
+      assert.ok([200, 409].includes(updateResponse.status));
+      const savedSite = await Site.findById(raceSite.id);
+      const intervention = await Intervention.findOne({ site: raceSite.id });
+      assert.deepEqual(intervention.localisation.coordinates, savedSite.localisation.coordinates);
+    } finally { await session.endSession(); }
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     if (mongoose.connection.readyState === 1) await mongoose.connection.dropDatabase();
