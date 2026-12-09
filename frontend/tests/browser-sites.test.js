@@ -67,6 +67,32 @@ test("client sites, active sectors and page states", async () => {
     assert.equal(await sectorSection.getByText("Ancien secteur").count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
 
+    const form = page.locator("form");
+    assert.equal(await form.getByRole("option", { name: "Ancien secteur" }).count(), 0);
+    await form.getByRole("button", { name: "Créer le site" }).click();
+    await form.getByRole("alert").waitFor();
+    await form.getByLabel("Nom", { exact: true }).fill("Nouveau site");
+    await form.getByLabel("Adresse").fill("Nouvelle adresse");
+    await form.getByLabel("Secteur").selectOption({ label: "Secteur actif" });
+    await page.locator(".leaflet-container").click({ position: { x: 100, y: 100 } });
+    await page.getByText("Latitude :", { exact: false }).waitFor();
+    await page.route("**/api/sites", (route) => route.fulfill({ status: 400, contentType: "application/json", body: '{"message":"Secteur is inactive"}' }));
+    await form.getByRole("button", { name: "Créer le site" }).click();
+    await form.getByText("Secteur is inactive").waitFor();
+    await page.unroute("**/api/sites");
+    let createdBody;
+    await page.route("**/api/sites", async (route) => {
+      if (route.request().method() === "POST") createdBody = route.request().postDataJSON();
+      await route.continue();
+    });
+    await form.getByRole("button", { name: "Créer le site" }).click();
+    await page.getByText("Site créé avec succès.").waitFor();
+    await page.getByRole("heading", { name: "Nouveau site" }).waitFor();
+    assert.equal(createdBody.localisation.type, "Point");
+    assert.ok(createdBody.localisation.coordinates[0] < 0);
+    assert.ok(createdBody.localisation.coordinates[1] > 0);
+    await page.unroute("**/api/sites");
+
     await page.route("**/api/sites", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 500));
       await route.continue();
