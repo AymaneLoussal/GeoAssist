@@ -1,0 +1,87 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
+import { chromium } from "playwright-core";
+import { createServer } from "vite";
+
+const requireBackend = createRequire(new URL("../../backend/package.json", import.meta.url));
+const mongoose = requireBackend("mongoose");
+const bcrypt = requireBackend("bcryptjs");
+const jwt = requireBackend("jsonwebtoken");
+
+test("authentication in a real browser", async () => {
+  assert.ok(process.env.TEST_MONGODB_URI, "Set TEST_MONGODB_URI to a MongoDB replica set URI");
+  const browserPath = process.env.BROWSER_PATH || [
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  ].find(existsSync);
+  assert.ok(browserPath && existsSync(browserPath), "Set BROWSER_PATH to a Chrome or Edge executable");
+  process.env.JWT_SECRET = randomUUID();
+  const databaseName = `geoassist_browser_test_${randomUUID().replaceAll("-", "")}`;
+  let api;
+  let vite;
+  let browser;
+
+  try {
+    await mongoose.connect(process.env.TEST_MONGODB_URI, { dbName: databaseName });
+    const { default: User } = await import("../../backend/src/models/User.js");
+    const password = "test-password";
+    const passwordHash = await bcrypt.hash(password, 10);
+    const client = await User.create({ nom: "Test Client", email: "client@example.test", password: passwordHash, role: "client" });
+    await User.create({ nom: "Test Technicien", email: "technicien@example.test", password: passwordHash, role: "technicien" });
+    const { default: app } = await import("../../backend/src/app.js");
+    api = app.listen(0, "127.0.0.1");
+    await new Promise((resolve) => api.once("listening", resolve));
+    vite = await createServer({ server: { host: "127.0.0.1", port: 0, proxy: { "/api": { target: `http://127.0.0.1:${api.address().port}`, changeOrigin: true } } } });
+    await vite.listen();
+    const baseUrl = `http://127.0.0.1:${vite.httpServer.address().port}`;
+    browser = await chromium.launch({ executablePath: browserPath, headless: true });
+    const page = await browser.newPage();
+    const login = async (email, passwordValue) => {
+      await page.locator("#email").fill(email);
+      await page.locator("#password").fill(passwordValue);
+      await page.getByRole("button", { name: "Se connecter" }).click();
+    };
+
+    await page.goto(`${baseUrl}/client`);
+    await page.waitForURL("**/login");
+    await login("client@example.test", "incorrect");
+    await page.getByRole("alert").waitFor();
+    assert.match(page.url(), /\/login$/);
+    await login("client@example.test", password);
+    await page.waitForURL("**/client");
+    await page.getByText("Espace Client").waitFor();
+    await page.reload();
+    await page.getByText("Espace Client").waitFor();
+    await page.goto(`${baseUrl}/technicien`);
+    await page.waitForURL("**/client");
+    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await page.waitForURL("**/login");
+    assert.equal(await page.evaluate(() => localStorage.getItem("geoassist_token")), null);
+
+    await login("technicien@example.test", password);
+    await page.waitForURL("**/technicien");
+    await page.getByText("Espace Technicien").waitFor();
+    await page.reload();
+    await page.getByText("Espace Technicien").waitFor();
+    await page.goto(`${baseUrl}/client`);
+    await page.waitForURL("**/technicien");
+    await page.getByRole("button", { name: "Se déconnecter" }).click();
+    await page.waitForURL("**/login");
+
+    for (const token of ["invalid", jwt.sign({ userId: client.id }, process.env.JWT_SECRET, { expiresIn: -1 })]) {
+      await page.evaluate((value) => localStorage.setItem("geoassist_token", value), token);
+      await page.goto(`${baseUrl}/client`);
+      await page.waitForURL("**/login");
+      assert.equal(await page.evaluate(() => localStorage.getItem("geoassist_token")), null);
+    }
+  } finally {
+    if (browser) await browser.close();
+    if (vite) await vite.close();
+    if (api) await new Promise((resolve) => api.close(resolve));
+    if (mongoose.connection.readyState === 1) await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  }
+});
