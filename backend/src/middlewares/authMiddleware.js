@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
-import User from "../models/User.js";
+import { findUserById } from "../repositories/userRepository.js";
 
 export const authenticate = async (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -38,7 +38,7 @@ export const authenticate = async (req, res, next) => {
     return next(error);
   }
 
-  const user = await User.findById(decoded.userId);
+  const user = await findUserById(decoded.userId);
   if (!user) {
     const error = new Error("Invalid or expired token");
     error.statusCode = 401;
