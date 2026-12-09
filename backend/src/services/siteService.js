@@ -1,12 +1,12 @@
-import Site from "../models/Site.js";
-import Secteur from "../models/Secteur.js";
 import mongoose from "mongoose";
-import Intervention from "../models/Intervention.js";
 import { isValidCoordinates } from "../models/geoPointSchema.js";
+import { findSitesByOwner, createSite, findSiteByOwner, updateSite, findSiteWithSecteur } from "../repositories/siteRepository.js";
+import { findSecteurById } from "../repositories/secteurRepository.js";
+import { findSitesWithInterventions, interventionExistsForSite } from "../repositories/interventionRepository.js";
 
 export const findSitesByClient = async (clientId) => {
-  const sites = await Site.find({ client: clientId }).populate("secteur").sort({ nom: 1 }).lean();
-  const siteIds = await Intervention.distinct("site", { site: { $in: sites.map((site) => site._id) } });
+  const sites = await findSitesByOwner(clientId);
+  const siteIds = await findSitesWithInterventions(sites.map((site) => site._id));
   return sites.map((site) => ({ ...site, hasInterventions: siteIds.some((id) => id.equals(site._id)) }));
 };
 
@@ -22,7 +22,7 @@ export const createClientSite = async (data, clientId) => {
     error.statusCode = 400;
     throw error;
   }
-  const selectedSecteur = await Secteur.findById(secteur);
+  const selectedSecteur = await findSecteurById(secteur);
   if (!selectedSecteur) {
     const error = new Error("Secteur not found");
     error.statusCode = 404;
@@ -33,8 +33,7 @@ export const createClientSite = async (data, clientId) => {
     error.statusCode = 400;
     throw error;
   }
-  const site = await Site.create({ nom, adresse, secteur, localisation, client: clientId });
-  return site.populate("secteur");
+  return createSite({ nom, adresse, secteur, localisation, client: clientId });
 };
 
 export const updateClientSite = async (id, data, clientId) => {
@@ -52,25 +51,25 @@ export const updateClientSite = async (id, data, clientId) => {
   try {
     let result;
     await session.withTransaction(async () => {
-      const site = await Site.findOne({ _id: id, client: clientId }).session(session);
+      const site = await findSiteByOwner(id, clientId, session);
       if (!site) { const error = new Error("Site not found"); error.statusCode = 404; throw error; }
       const secteurChanged = "secteur" in data && !site.secteur.equals(data.secteur);
       const locationChanged = "localisation" in data &&
         (site.localisation.type !== data.localisation.type || site.localisation.coordinates.some((value, index) => value !== data.localisation.coordinates[index]));
-      if ((secteurChanged || locationChanged) && await Intervention.exists({ site: site._id }).session(session)) {
+      if ((secteurChanged || locationChanged) && await interventionExistsForSite(site._id, session)) {
         const error = new Error("Site sector and location cannot change after an intervention"); error.statusCode = 409; throw error;
       }
       if (secteurChanged) {
-        const secteur = await Secteur.findById(data.secteur).session(session);
+        const secteur = await findSecteurById(data.secteur, session);
         if (!secteur) { const error = new Error("Secteur not found"); error.statusCode = 404; throw error; }
         if (!secteur.actif) { const error = new Error("Secteur is inactive"); error.statusCode = 400; throw error; }
       }
       site.set(data);
       await site.validate();
       // Every update writes the site, even when submitted values are unchanged.
-      await Site.updateOne({ _id: site._id }, { $set: { nom: site.nom, adresse: site.adresse, secteur: site.secteur, localisation: site.localisation }, $inc: { __v: 1 } }, { session });
-      result = await Site.findById(site._id).populate("secteur").session(session).lean();
-      result.hasInterventions = Boolean(await Intervention.exists({ site: site._id }).session(session));
+      await updateSite(site, session);
+      result = await findSiteWithSecteur(site._id, session);
+      result.hasInterventions = Boolean(await interventionExistsForSite(site._id, session));
     });
     return result;
   } finally { await session.endSession(); }

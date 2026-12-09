@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import User from "../models/User.js";
+import { findUserByEmailWithPassword } from "../repositories/userRepository.js";
 
 export const loginUser = async (email, password) => {
   const jwtSecret = process.env.JWT_SECRET;
@@ -9,7 +9,7 @@ export const loginUser = async (email, password) => {
   }
 
   const normalizedEmail = email.trim().toLowerCase();
-  const user = await User.findOne({ email: normalizedEmail }).select("+password");
+  const user = await findUserByEmailWithPassword(normalizedEmail);
 
   if (!user) {
     const error = new Error("Invalid credentials");
