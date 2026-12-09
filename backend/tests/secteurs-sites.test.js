@@ -48,6 +48,29 @@ test("clients see the requested sectors and only their own sites", async () => {
     assert.equal(sites[1].secteur.actif, false);
     const otherSites = await (await get("/sites", other)).json();
     assert.deepEqual(otherSites.map((site) => site.nom), ["Other site"]);
+    const post = (body, user) => fetch(base + "/sites", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(user ? { Authorization: `Bearer ${token(user)}` } : {}) },
+      body: JSON.stringify(body),
+    });
+    const validSite = { nom: "Nouveau site", adresse: "Nouvelle adresse", secteur: active.id, localisation, client: other.id };
+    assert.equal((await post(validSite)).status, 401);
+    assert.equal((await post(validSite, technician)).status, 403);
+    assert.equal((await post({}, client)).status, 400);
+    assert.equal((await post({ ...validSite, nom: " " }, client)).status, 400);
+    assert.equal((await post({ ...validSite, adresse: "x" }, client)).status, 400);
+    assert.equal((await post({ ...validSite, secteur: "invalid" }, client)).status, 400);
+    assert.equal((await post({ ...validSite, secteur: new mongoose.Types.ObjectId().toString() }, client)).status, 404);
+    assert.equal((await post({ ...validSite, secteur: inactive.id }, client)).status, 400);
+    for (const point of [{ type: "Point", coordinates: [181, 0] }, { type: "Point", coordinates: [0, 91] }, { type: "Point", coordinates: ["1", 2] }, { type: "LineString", coordinates: [0, 0] }, { type: "Point", coordinates: [0] }]) {
+      assert.equal((await post({ ...validSite, localisation: point }, client)).status, 400);
+    }
+    const createdResponse = await post(validSite, client);
+    assert.equal(createdResponse.status, 201);
+    const created = await createdResponse.json();
+    assert.equal(created.client, client.id);
+    assert.deepEqual(created.localisation.coordinates, [-7.6, 33.5]);
+    assert.equal((await Site.findById(created._id)).client.toString(), client.id);
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     if (mongoose.connection.readyState === 1) await mongoose.connection.dropDatabase();

@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { fetchActiveSecteurs } from "../services/secteurService.js";
 import { fetchSites } from "../services/siteService.js";
+import CreateSiteForm from "../components/CreateSiteForm.jsx";
 
 function ClientSitesPage() {
   const [secteurs, setSecteurs] = useState([]);
   const [sites, setSites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -37,6 +39,12 @@ function ClientSitesPage() {
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {!loading && !error && (
         <>
+          <CreateSiteForm secteurs={secteurs} onCreated={async () => {
+            const updatedSites = await fetchSites();
+            setSites(updatedSites);
+            setSuccess("Site créé avec succès.");
+          }} />
+          {success && <p role="status" className="rounded-lg bg-green-50 p-4 text-sm text-green-700">{success}</p>}
           <section aria-labelledby="sites-title" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <h3 id="sites-title" className="text-lg font-semibold text-slate-900">Vos sites</h3>
             {sites.length === 0 ? <p className="mt-4 text-sm text-slate-600">Vous n'avez pas encore de site.</p> : (
