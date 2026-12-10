@@ -67,6 +67,13 @@ test("authentication in a real browser", async () => {
     await page.evaluate(() => { navigator.geolocation.getCurrentPosition = (success, failure) => failure({ code: 1 }); });
     await page.getByRole("button", { name: "Utiliser ma position GPS" }).click();
     await page.getByText("GPS refusé ou indisponible.", { exact: false }).waitFor();
+    await page.evaluate(() => { navigator.geolocation.getCurrentPosition = (success) => success({ coords: { longitude: 2.35, latitude: 48.85 } }); });
+    await page.getByRole("button", { name: "Utiliser ma position GPS" }).click();
+    await page.getByText("Latitude : 48.85000, longitude : 2.35000").waitFor();
+    const markerBox = await page.locator(".leaflet-interactive").first().boundingBox();
+    const mapBox = await page.locator(".leaflet-container").boundingBox();
+    assert.ok(markerBox.x >= mapBox.x && markerBox.x <= mapBox.x + mapBox.width);
+    assert.ok(markerBox.y >= mapBox.y && markerBox.y <= mapBox.y + mapBox.height);
     await page.locator(".leaflet-container").click({ position: { x: 100, y: 100 } });
     await page.getByRole("button", { name: "Enregistrer la position" }).click();
     await page.getByText("Position enregistrée.").waitFor();

@@ -48,13 +48,13 @@ function ClientInterventionsPage() {
       <div><label htmlFor="filter-sector">Secteur</label> <select id="filter-sector" value={sector} onChange={(event) => setSector(event.target.value)}><option value="">Tous</option>{sectors.map((item) => <option key={item._id} value={item._id}>{item.libelle}{!item.actif ? " (inactif)" : ""}</option>)}</select></div>
     </div>
     {error && <p role="alert">{error}</p>}
-    {loading ? <p role="status">Chargement...</p> : items.length === 0 ? <p>Aucun signalement.</p> : <>
-      <ul className="space-y-2">{items.map((item) => <li key={item._id}><button type="button" onClick={() => showDetail(item._id)} className="text-blue-700 underline">{item.titre}</button> — {item.site?.nom} — {item.statut}</li>)}</ul>
-      <MapContainer center={[items[0].localisation.coordinates[1], items[0].localisation.coordinates[0]]} zoom={10} className="h-72 w-full" aria-label="Carte des signalements">
+    {loading ? <p role="status">Chargement...</p> : <>
+      {items.length === 0 ? <p>Aucun signalement.</p> : <ul className="space-y-2">{items.map((item) => <li key={item._id}><button type="button" onClick={() => showDetail(item._id)} className="text-blue-700 underline">{item.titre}</button> — {item.site?.nom} — {item.statut}</li>)}</ul>}
+      {(sites.length > 0 || items.length > 0) && <MapContainer center={[(items[0]?.localisation || sites[0].localisation).coordinates[1], (items[0]?.localisation || sites[0].localisation).coordinates[0]]} zoom={10} className="h-72 w-full" aria-label="Carte des signalements">
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="OpenStreetMap contributors" />
         {sites.map((site) => <CircleMarker key={site._id} center={[site.localisation.coordinates[1], site.localisation.coordinates[0]]} radius={5} pathOptions={{ color: "green" }}><Popup>Site : {site.nom}</Popup></CircleMarker>)}
         {items.map((item) => <CircleMarker key={item._id} center={[item.localisation.coordinates[1], item.localisation.coordinates[0]]} radius={8}><Popup>{item.titre} — {item.site?.nom}</Popup></CircleMarker>)}
-      </MapContainer>
+      </MapContainer>}
     </>}
     {detail && <article className="space-y-2 border-t pt-4"><h3 className="text-lg font-semibold">{detail.titre}</h3><p>{detail.description}</p><p>Site : {detail.site?.nom} — {detail.site?.adresse}</p><p>Statut : {detail.statut}</p><InterventionHistory entries={detail.historiqueStatuts} /><InterventionNotes intervention={detail} onUpdated={() => showDetail(detail._id)} /></article>}
   </section>;
