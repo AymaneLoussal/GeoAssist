@@ -76,6 +76,9 @@ test("authentication in a real browser", async () => {
     assert.equal(technician.disponible, true);
     assert.equal(technician.localisation.type, "Point");
     assert.ok(technician.positionUpdatedAt);
+    await page.getByLabel("Rayon en kilomètres").fill("50");
+    await page.getByRole("button", { name: "Rechercher" }).click();
+    await page.getByText("Aucune intervention proche.").waitFor();
     await page.reload();
     await page.getByText("Espace Technicien").waitFor();
     await page.goto(`${baseUrl}/client`);
