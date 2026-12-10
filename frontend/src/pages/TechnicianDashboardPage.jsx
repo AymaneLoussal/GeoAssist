@@ -1,10 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CircleMarker, MapContainer, Popup, TileLayer, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { updateAvailability, updatePosition } from "../services/technicienService.js";
-import { fetchNearby, takeIntervention } from "../services/interventionService.js";
+import { fetchInterventions, fetchNearby, takeIntervention, updateInterventionStatus } from "../services/interventionService.js";
 
 function SelectPosition({ position, onSelect }) {
   useMapEvents({ click: (event) => onSelect([event.latlng.lng, event.latlng.lat]) });
@@ -21,6 +21,10 @@ function TechnicianDashboardPage() {
   const [saving, setSaving] = useState(false);
   const [radius, setRadius] = useState("5");
   const [nearby, setNearby] = useState(null);
+  const [missions, setMissions] = useState([]);
+
+  const loadMissions = async () => setMissions(await fetchInterventions({}));
+  useEffect(() => { loadMissions().catch(() => setError("Impossible de charger les missions.")); }, []);
 
   const savePosition = async () => {
     if (!position) { setError("Sélectionnez une position sur la carte."); return; }
@@ -56,8 +60,15 @@ function TechnicianDashboardPage() {
 
   const take = async (id) => {
     setSaving(true); setError(""); setMessage("");
-    try { await takeIntervention(id, radius); setNearby(null); setMessage("Intervention prise en charge."); }
+    try { await takeIntervention(id, radius); setNearby(null); await loadMissions(); setMessage("Intervention prise en charge."); }
     catch (requestError) { setError(requestError.status === 409 ? "Cette intervention n'est plus disponible ou se trouve hors du rayon." : "Impossible de prendre cette intervention."); }
+    finally { setSaving(false); }
+  };
+
+  const changeStatus = async (id, status) => {
+    setSaving(true); setError(""); setMessage("");
+    try { await updateInterventionStatus(id, status); await loadMissions(); setMessage("Mission mise à jour."); }
+    catch { setError("Impossible de modifier cette mission. Actualisez la page."); }
     finally { setSaving(false); }
   };
 
@@ -119,6 +130,9 @@ function TechnicianDashboardPage() {
             <button type="submit" disabled={saving} className="rounded bg-blue-600 px-3 py-2 text-white">Rechercher</button>
           </form>
           {nearby && (nearby.length === 0 ? <p>Aucune intervention proche.</p> : <ul className="mt-3 space-y-2">{nearby.map((item) => <li key={item._id}>{item.titre} — {item.site.nom} — {item.secteur.libelle} — {item.distance.toFixed(2)} km <button type="button" disabled={saving} onClick={() => take(item._id)} className="rounded border px-2 py-1">Prendre en charge</button></li>)}</ul>)}
+          <section className="mt-6"><h3 className="text-lg font-semibold">Mes missions</h3>
+            {missions.length === 0 ? <p>Aucune mission.</p> : <ul className="space-y-2">{missions.map((mission) => <li key={mission._id}>{mission.titre} — {mission.statut} {mission.statut === "affectee" && <button type="button" disabled={saving} onClick={() => changeStatus(mission._id, "en_cours")} className="rounded border px-2 py-1">Démarrer</button>} {mission.statut === "en_cours" && <button type="button" disabled={saving} onClick={() => changeStatus(mission._id, "terminee")} className="rounded border px-2 py-1">Terminer</button>}</li>)}</ul>}
+          </section>
         </section>
       </main>
     </div>
