@@ -1,9 +1,46 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { useState } from "react";
+import { CircleMarker, MapContainer, TileLayer, useMapEvents } from "react-leaflet";
+import "leaflet/dist/leaflet.css";
+import { updateAvailability, updatePosition } from "../services/technicienService.js";
+
+function SelectPosition({ position, onSelect }) {
+  useMapEvents({ click: (event) => onSelect([event.latlng.lng, event.latlng.lat]) });
+  return position ? <CircleMarker center={[position[1], position[0]]} radius={8} /> : null;
+}
 
 function TechnicianDashboardPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [position, setPosition] = useState(user?.localisation?.coordinates || null);
+  const [available, setAvailable] = useState(user?.disponible || false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const savePosition = async () => {
+    if (!position) { setError("Sélectionnez une position sur la carte."); return; }
+    setSaving(true); setError(""); setMessage("");
+    try { await updatePosition(position); setMessage("Position enregistrée."); }
+    catch { setError("Impossible d'enregistrer la position."); }
+    finally { setSaving(false); }
+  };
+
+  const locate = () => {
+    setError("");
+    if (!navigator.geolocation) { setError("GPS indisponible. Sélectionnez la position sur la carte."); return; }
+    navigator.geolocation.getCurrentPosition(({ coords }) => setPosition([coords.longitude, coords.latitude]), () => setError("GPS refusé ou indisponible. Sélectionnez la position sur la carte."));
+  };
+
+  const changeAvailability = async (event) => {
+    const nextAvailable = event.target.checked;
+    setAvailable(nextAvailable);
+    setSaving(true); setError(""); setMessage("");
+    try { const result = await updateAvailability(nextAvailable); setAvailable(result.disponible); setMessage("Disponibilité enregistrée."); }
+    catch { setAvailable(!nextAvailable); setError("Impossible d'enregistrer la disponibilité."); }
+    finally { setSaving(false); }
+  };
 
   const handleLogout = () => {
     logout();
@@ -45,9 +82,17 @@ function TechnicianDashboardPage() {
           <h2 className="mt-3 text-xl font-semibold text-slate-900">
             Bienvenue, {user?.nom}
           </h2>
-          <p className="mt-2 text-sm text-slate-600">
-            Votre session technicien est active. La position GPS, la recherche de proximité et la gestion de vos missions seront disponibles dans les prochaines étapes.
-          </p>
+          <p className="mt-2 text-sm text-slate-600">Sélectionnez votre position sur la carte ou utilisez le GPS.</p>
+          <button type="button" onClick={locate} className="mt-4 rounded border px-3 py-2">Utiliser ma position GPS</button>
+          <MapContainer center={position ? [position[1], position[0]] : [33.5731, -7.5898]} zoom={11} className="mt-4 h-72 w-full" aria-label="Carte de position technicien">
+            <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="OpenStreetMap contributors" />
+            <SelectPosition position={position} onSelect={setPosition} />
+          </MapContainer>
+          <p>{position ? `Latitude : ${position[1].toFixed(5)}, longitude : ${position[0].toFixed(5)}` : "Aucune position sélectionnée."}</p>
+          <button type="button" onClick={savePosition} disabled={saving} className="mt-3 rounded bg-blue-600 px-3 py-2 text-white">Enregistrer la position</button>
+          <label className="mt-4 block"><input type="checkbox" checked={available} onChange={changeAvailability} disabled={saving} /> Disponible</label>
+          {message && <p role="status">{message}</p>}
+          {error && <p role="alert">{error}</p>}
         </section>
       </main>
     </div>

@@ -140,7 +140,7 @@ test("client sites, active sectors and page states", async () => {
     await page.getByLabel("Secteur", { exact: true }).selectOption({ label: "Secteur actif" });
     await page.getByRole("button", { name: "Panne réseau" }).waitFor();
     await page.getByRole("link", { name: "Mes sites", exact: true }).click();
-    await page.getByText("Site principal").waitFor();
+    await page.getByRole("heading", { name: "Site principal", exact: true }).waitFor();
 
     await page.route("**/api/sites", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 500));
