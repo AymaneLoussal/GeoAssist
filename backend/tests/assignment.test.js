@@ -57,6 +57,16 @@ test("assignment rechecks distance and serializes competing requests", async () 
     const closed = await Intervention.findById(first.id);
     assert.ok(closed.closedAt);
     assert.deepEqual(closed.historiqueStatuts.map((item) => item.statut), ["a_prendre_en_charge", "affectee", "en_cours", "terminee"]);
+    const detail = (user) => fetch(`${base}/interventions/${first.id}`, { headers: { Authorization: `Bearer ${jwt.sign({ userId: user.id }, process.env.JWT_SECRET)}` } });
+    for (const participant of [client, assigned]) {
+      const response = await detail(participant);
+      assert.equal(response.status, 200);
+      const history = (await response.json()).historiqueStatuts;
+      assert.equal(history.length, 4);
+      assert.equal(history[0].acteur.nom, client.nom);
+      assert.ok(history.every((entry) => entry.acteur?.nom && !Number.isNaN(Date.parse(entry.date))));
+    }
+    assert.equal((await detail(other)).status, 404);
     await User.updateOne({ _id: tech1._id }, { $set: { disponible: true } });
     const second = await make(); const third = await make();
     const sameTechnician = await Promise.all([take(second, tech1), take(third, tech1)]);
