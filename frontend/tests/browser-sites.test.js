@@ -59,7 +59,7 @@ test("client sites, active sectors and page states", async () => {
     await page.getByRole("button", { name: "Se connecter" }).click();
     await page.waitForURL("**/client");
     await page.getByRole("link", { name: "Mes sites", exact: true }).click();
-    await page.getByText("Site principal").waitFor();
+    await page.getByRole("heading", { name: "Site principal", exact: true }).waitFor();
     assert.equal(await page.getByText("Adresse principale").count(), 1);
     assert.equal(await page.getByText("Ancien site").count(), 1);
     assert.equal(await page.getByText("Ancien secteur", { exact: false }).count(), 1);
@@ -130,6 +130,15 @@ test("client sites, active sectors and page states", async () => {
     const createdReport = await Intervention.findOne({ titre: "Panne réseau" });
     assert.equal(createdReport.client.toString(), client.id);
     assert.equal(createdReport.historiqueStatuts.length, 1);
+    await page.getByRole("link", { name: "Mes signalements" }).click();
+    await page.getByRole("button", { name: "Panne réseau" }).click();
+    await page.getByText("Site : Site principal", { exact: false }).waitFor();
+    await page.getByText("Historique", { exact: true }).waitFor();
+    await page.getByLabel("Statut", { exact: true }).selectOption("terminee");
+    await page.getByText("Aucun signalement.").waitFor();
+    await page.getByLabel("Statut", { exact: true }).selectOption("a_prendre_en_charge");
+    await page.getByLabel("Secteur", { exact: true }).selectOption({ label: "Secteur actif" });
+    await page.getByRole("button", { name: "Panne réseau" }).waitFor();
     await page.getByRole("link", { name: "Mes sites", exact: true }).click();
     await page.getByText("Site principal").waitFor();
 

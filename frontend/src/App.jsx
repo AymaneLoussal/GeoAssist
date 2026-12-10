@@ -4,6 +4,7 @@ import { AuthProvider, getHomePathByRole, useAuth } from "./context/AuthContext.
 import ClientDashboardPage from "./pages/ClientDashboardPage.jsx";
 import ClientSitesPage from "./pages/ClientSitesPage.jsx";
 import ReportBreakdownPage from "./pages/ReportBreakdownPage.jsx";
+import ClientInterventionsPage from "./pages/ClientInterventionsPage.jsx";
 import ClientLayout from "./components/ClientLayout.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import TechnicianDashboardPage from "./pages/TechnicianDashboardPage.jsx";
@@ -63,6 +64,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/client/interventions" element={<ProtectedRoute allowedRoles={["client"]}><ClientLayout><ClientInterventionsPage /></ClientLayout></ProtectedRoute>} />
           <Route
             path="/technicien"
             element={

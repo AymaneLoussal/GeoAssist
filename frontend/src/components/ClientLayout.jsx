@@ -30,6 +30,7 @@ function ClientLayout({ children }) {
             <NavLink to="/client" end className={linkClass}>Accueil</NavLink>
             <NavLink to="/client/sites" className={linkClass}>Mes sites</NavLink>
             <NavLink to="/client/signalement" className={linkClass}>Signaler une panne</NavLink>
+            <NavLink to="/client/interventions" className={linkClass}>Mes signalements</NavLink>
           </nav>
         </div>
       </header>

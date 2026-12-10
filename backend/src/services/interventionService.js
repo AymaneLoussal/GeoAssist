@@ -1,7 +1,28 @@
 import mongoose from "mongoose";
 import { lockSiteForIntervention } from "./interventionSiteService.js";
 import { findSecteurById } from "../repositories/secteurRepository.js";
-import { createIntervention } from "../repositories/interventionRepository.js";
+import { createIntervention, findInterventions, findIntervention } from "../repositories/interventionRepository.js";
+import { INTERVENTION_STATUTS } from "../models/Intervention.js";
+
+export const listInterventions = async (user, query) => {
+  if (Object.keys(query).some((key) => !["statut", "secteur"].includes(key)) ||
+      (query.statut && !INTERVENTION_STATUTS.includes(query.statut)) ||
+      (query.secteur && (typeof query.secteur !== "string" || !mongoose.isValidObjectId(query.secteur)))) {
+    const error = new Error("Invalid intervention filters"); error.statusCode = 400; throw error;
+  }
+  const filter = user.role === "client" ? { client: user._id } : { technicien: user._id };
+  if (query.statut) filter.statut = query.statut;
+  if (query.secteur) filter.secteur = query.secteur;
+  return findInterventions(filter);
+};
+
+export const getIntervention = async (user, id) => {
+  if (!mongoose.isValidObjectId(id)) { const error = new Error("Invalid intervention id"); error.statusCode = 400; throw error; }
+  const filter = user.role === "client" ? { _id: id, client: user._id } : { _id: id, technicien: user._id };
+  const intervention = await findIntervention(filter);
+  if (!intervention) { const error = new Error("Intervention not found"); error.statusCode = 404; throw error; }
+  return intervention;
+};
 
 export const reportBreakdown = async (data, clientId) => {
   if (!data || typeof data !== "object" || Array.isArray(data) ||
