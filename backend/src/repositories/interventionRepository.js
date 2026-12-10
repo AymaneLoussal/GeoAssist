@@ -20,9 +20,9 @@ export const findIntervention = (filter) =>
 export const technicianHasActiveMission = (technicien, session = null) => Intervention.exists({ technicien, statut: { $in: ["affectee", "en_cours"] } }).session(session);
 
 export const findAvailableIntervention = (id, session) => Intervention.findOne({ _id: id, statut: "a_prendre_en_charge", technicien: null }).session(session);
-export const assignIntervention = (id, technicien, session) => Intervention.findOneAndUpdate(
+export const assignIntervention = (id, assignment, session) => Intervention.findOneAndUpdate(
   { _id: id, statut: "a_prendre_en_charge", technicien: null },
-  { $set: { statut: "affectee", technicien }, $push: { historiqueStatuts: { statut: "affectee", acteur: technicien, date: new Date() } } },
+  { $set: { statut: assignment.statut, technicien: assignment.technicien }, $push: { historiqueStatuts: assignment.history } },
   { session, returnDocument: "after", runValidators: true }
 );
 
