@@ -1,8 +1,19 @@
 import mongoose from "mongoose";
 import { lockSiteForIntervention } from "./interventionSiteService.js";
 import { findSecteurById } from "../repositories/secteurRepository.js";
-import { createIntervention, findInterventions, findIntervention } from "../repositories/interventionRepository.js";
+import { createIntervention, findInterventions, findIntervention, technicianHasActiveMission, findNearbyInterventions } from "../repositories/interventionRepository.js";
 import { INTERVENTION_STATUTS } from "../models/Intervention.js";
+
+export const searchNearby = async (user, query) => {
+  const radius = Number(query.rayon);
+  if (Object.keys(query).length !== 1 || typeof query.rayon !== "string" || !query.rayon.trim() || !Number.isFinite(radius) || radius < 0.1 || radius > 50) {
+    const error = new Error("Invalid radius"); error.statusCode = 400; throw error;
+  }
+  if (!user.disponible || !user.localisation || await technicianHasActiveMission(user._id)) {
+    const error = new Error("Technician must be available, located and without an active mission"); error.statusCode = 409; throw error;
+  }
+  return findNearbyInterventions({ type: "Point", coordinates: user.localisation.coordinates }, radius);
+};
 
 export const listInterventions = async (user, query) => {
   if (Object.keys(query).some((key) => !["statut", "secteur"].includes(key)) ||

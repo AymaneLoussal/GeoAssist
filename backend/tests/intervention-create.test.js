@@ -73,6 +73,24 @@ test("reporting a breakdown validates ownership and preserves transaction consis
     assert.equal(detail.historiqueStatuts[0].acteur.nom, "Client Test");
     assert.equal((await get("/interventions?statut=invalid", client)).status, 400);
     assert.equal((await get("/interventions?secteur=invalid", client)).status, 400);
+    await Intervention.init();
+    assert.equal((await get("/interventions/proches?rayon=0.09", technician)).status, 400);
+    assert.equal((await get("/interventions/proches?rayon=50.01", technician)).status, 400);
+    assert.equal((await get("/interventions/proches?rayon=1", client)).status, 403);
+    const nearby = await (await get("/interventions/proches?rayon=0.1", technician)).json();
+    assert.equal(nearby.length, 1);
+    assert.equal(nearby[0]._id, result._id);
+    assert.ok(nearby[0].distance < 0.001);
+    assert.equal((await get("/interventions/proches?rayon=50", technician)).status, 200);
+    for (let i = 1; i <= 6; i++) {
+      await Intervention.create({ titre: `Panne ${i}`, description: "Description test", site: site.id, secteur: active.id, client: client.id, localisation: { type: "Point", coordinates: [-9.2 + i * 0.001, 32.3] } });
+    }
+    const nearbyMany = await (await get("/interventions/proches?rayon=50", technician)).json();
+    assert.equal(nearbyMany.length, 5);
+    assert.ok(nearbyMany.every((item, index) => index === 0 || item.distance >= nearbyMany[index - 1].distance));
+    assert.equal((await (await get("/interventions/proches?rayon=0.1", technician)).json()).length, 2);
+    await request("/techniciens/me/disponibilite", "PATCH", { disponible: false }, technician);
+    assert.equal((await get("/interventions/proches?rayon=1", technician)).status, 409);
     const raceSite = await Site.create({ nom: "Site concurrent", adresse: "Adresse concurrente", client: client.id, secteur: active.id, localisation: point });
     const [report, update] = await Promise.all([
       post({ ...valid, site: raceSite.id }),
