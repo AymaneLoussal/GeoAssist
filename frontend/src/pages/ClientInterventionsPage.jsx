@@ -3,6 +3,7 @@ import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
 import { fetchIntervention, fetchInterventions } from "../services/interventionService.js";
 import { fetchSites } from "../services/siteService.js";
 import InterventionNotes from "../components/InterventionNotes.jsx";
+import InterventionHistory from "../components/InterventionHistory.jsx";
 
 const statuses = ["a_prendre_en_charge", "affectee", "en_cours", "terminee"];
 
@@ -55,7 +56,7 @@ function ClientInterventionsPage() {
         {items.map((item) => <CircleMarker key={item._id} center={[item.localisation.coordinates[1], item.localisation.coordinates[0]]} radius={8}><Popup>{item.titre} — {item.site?.nom}</Popup></CircleMarker>)}
       </MapContainer>
     </>}
-    {detail && <article className="space-y-2 border-t pt-4"><h3 className="text-lg font-semibold">{detail.titre}</h3><p>{detail.description}</p><p>Site : {detail.site?.nom} — {detail.site?.adresse}</p><p>Statut : {detail.statut}</p><h4>Historique</h4><ul>{detail.historiqueStatuts.map((entry, index) => <li key={index}>{entry.statut} — {entry.acteur?.nom} — {new Date(entry.date).toLocaleString()}</li>)}</ul><InterventionNotes intervention={detail} onUpdated={() => showDetail(detail._id)} /></article>}
+    {detail && <article className="space-y-2 border-t pt-4"><h3 className="text-lg font-semibold">{detail.titre}</h3><p>{detail.description}</p><p>Site : {detail.site?.nom} — {detail.site?.adresse}</p><p>Statut : {detail.statut}</p><InterventionHistory entries={detail.historiqueStatuts} /><InterventionNotes intervention={detail} onUpdated={() => showDetail(detail._id)} /></article>}
   </section>;
 }
 

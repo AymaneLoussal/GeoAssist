@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import { updateAvailability, updatePosition } from "../services/technicienService.js";
 import { fetchIntervention, fetchInterventions, fetchNearby, takeIntervention, updateInterventionStatus } from "../services/interventionService.js";
 import InterventionNotes from "../components/InterventionNotes.jsx";
+import InterventionHistory from "../components/InterventionHistory.jsx";
 
 function SelectPosition({ position, onSelect }) {
   useMapEvents({ click: (event) => onSelect([event.latlng.lng, event.latlng.lat]) });
@@ -139,7 +140,7 @@ function TechnicianDashboardPage() {
           {nearby && (nearby.length === 0 ? <p>Aucune intervention proche.</p> : <ul className="mt-3 space-y-2">{nearby.map((item) => <li key={item._id}>{item.titre} — {item.site.nom} — {item.secteur.libelle} — {item.distance.toFixed(2)} km <button type="button" disabled={saving} onClick={() => take(item._id)} className="rounded border px-2 py-1">Prendre en charge</button></li>)}</ul>)}
           <section className="mt-6"><h3 className="text-lg font-semibold">Mes missions</h3>
             {missions.length === 0 ? <p>Aucune mission.</p> : <ul className="space-y-2">{missions.map((mission) => <li key={mission._id}><button type="button" onClick={() => showMission(mission._id)} className="text-blue-700 underline">{mission.titre}</button> — {mission.statut} {mission.statut === "affectee" && <button type="button" disabled={saving} onClick={() => changeStatus(mission._id, "en_cours")} className="rounded border px-2 py-1">Démarrer</button>} {mission.statut === "en_cours" && <button type="button" disabled={saving} onClick={() => changeStatus(mission._id, "terminee")} className="rounded border px-2 py-1">Terminer</button>}</li>)}</ul>}
-            {missionDetail && <div className="mt-4 border-t pt-4"><h4 className="font-semibold">{missionDetail.titre}</h4><p>{missionDetail.description}</p><InterventionNotes intervention={missionDetail} onUpdated={() => showMission(missionDetail._id)} /></div>}
+            {missionDetail && <div className="mt-4 border-t pt-4"><h4 className="font-semibold">{missionDetail.titre}</h4><p>{missionDetail.description}</p><InterventionHistory entries={missionDetail.historiqueStatuts} /><InterventionNotes intervention={missionDetail} onUpdated={() => showMission(missionDetail._id)} /></div>}
           </section>
         </section>
       </main>
