@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
+import { chromium } from "playwright-core";
+import { createServer } from "vite";
+
+const requireBackend = createRequire(new URL("../../backend/package.json", import.meta.url));
+const mongoose = requireBackend("mongoose");
+const bcrypt = requireBackend("bcryptjs");
+
+test("client report through technician completion and client statistics", async () => {
+  assert.ok(process.env.TEST_MONGODB_URI);
+  const browserPath = process.env.BROWSER_PATH || ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find(existsSync);
+  assert.ok(browserPath && existsSync(browserPath));
+  process.env.JWT_SECRET = randomUUID();
+  let api; let vite; let browser;
+  try {
+    await mongoose.connect(process.env.TEST_MONGODB_URI, { dbName: `geoassist_e2e_${randomUUID().replaceAll("-", "")}` });
+    const { default: User } = await import("../../backend/src/models/User.js");
+    const { default: Secteur } = await import("../../backend/src/models/Secteur.js");
+    const { default: Site } = await import("../../backend/src/models/Site.js");
+    const { default: Intervention } = await import("../../backend/src/models/Intervention.js");
+    await Intervention.init();
+    const password = "test-password";
+    const hash = await bcrypt.hash(password, 10);
+    await User.create({ nom: "Client E2E", email: "client-e2e@example.test", password: hash, role: "client" });
+    await User.create({ nom: "Technicien E2E", email: "tech-e2e@example.test", password: hash, role: "technicien" });
+    await Secteur.create({ code: "E2E", libelle: "Secteur E2E", actif: true });
+    const { default: app } = await import("../../backend/src/app.js");
+    api = app.listen(0, "127.0.0.1"); await new Promise((resolve) => api.once("listening", resolve));
+    vite = await createServer({ server: { host: "127.0.0.1", port: 0, proxy: { "/api": { target: `http://127.0.0.1:${api.address().port}`, changeOrigin: true } } } });
+    await vite.listen();
+    const base = `http://127.0.0.1:${vite.httpServer.address().port}`;
+    browser = await chromium.launch({ executablePath: browserPath, headless: true });
+    const context = await browser.newContext({ permissions: ["geolocation"] });
+    const page = await context.newPage();
+    const login = async (email) => { await page.locator("#email").fill(email); await page.locator("#password").fill(password); await page.getByRole("button", { name: "Se connecter" }).click(); };
+    const logout = async () => { await page.getByRole("button", { name: "Se déconnecter" }).click(); await page.waitForURL("**/login"); };
+
+    await page.goto(`${base}/login`); await login("client-e2e@example.test"); await page.waitForURL("**/client");
+    await page.getByRole("link", { name: "Mes sites", exact: true }).click();
+    const form = page.locator("form");
+    await form.getByLabel("Nom", { exact: true }).fill("Site E2E");
+    await form.getByLabel("Adresse").fill("Adresse de démonstration");
+    await form.getByLabel("Secteur").selectOption({ label: "Secteur E2E" });
+    await page.locator(".leaflet-container").click({ position: { x: 100, y: 100 } });
+    await form.getByRole("button", { name: "Créer le site" }).click();
+    await page.getByRole("heading", { name: "Site E2E" }).waitFor();
+    const site = await Site.findOne({ nom: "Site E2E" });
+    await context.setGeolocation({ longitude: site.localisation.coordinates[0], latitude: site.localisation.coordinates[1] });
+    await page.getByRole("link", { name: "Signaler une panne" }).click();
+    await page.getByLabel("Site", { exact: true }).selectOption({ label: "Site E2E" });
+    await page.getByLabel("Titre").fill("Panne E2E"); await page.getByLabel("Description").fill("Une panne de démonstration.");
+    await page.getByRole("button", { name: "Envoyer le signalement" }).click();
+    await page.getByText("Votre signalement a été envoyé.").waitFor();
+    await logout(); await login("tech-e2e@example.test"); await page.waitForURL("**/technicien");
+    await page.getByRole("button", { name: "Utiliser ma position GPS" }).click();
+    await page.getByText("Latitude :", { exact: false }).waitFor();
+    await page.getByRole("button", { name: "Enregistrer la position" }).click(); await page.getByText("Position enregistrée.").waitFor();
+    await page.getByRole("checkbox", { name: "Disponible" }).check(); await page.getByText("Disponibilité enregistrée.").waitFor();
+    await page.getByRole("button", { name: "Rechercher" }).click(); await page.getByText("Panne E2E", { exact: false }).waitFor();
+    await page.getByRole("button", { name: "Prendre en charge" }).click(); await page.getByText("Intervention prise en charge.").waitFor();
+    await page.getByRole("button", { name: "Panne E2E", exact: true }).click();
+    await page.getByRole("button", { name: "Démarrer" }).click(); await page.getByRole("button", { name: "Terminer" }).waitFor();
+    await page.getByLabel("Observation", { exact: true }).fill("Réparation effectuée"); await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+    await page.getByText("Réparation effectuée", { exact: false }).waitFor();
+    await page.getByRole("button", { name: "Terminer" }).click(); await page.getByLabel("Observation", { exact: true }).waitFor({ state: "hidden" });
+    await logout(); await login("client-e2e@example.test"); await page.waitForURL("**/client");
+    await page.getByText("Secteur E2E — Total : 1 — Terminées : 1", { exact: false }).waitFor();
+    await page.getByRole("link", { name: "Mes signalements" }).click(); await page.getByRole("button", { name: "Panne E2E" }).click();
+    await page.getByText("Réparation effectuée", { exact: false }).waitFor();
+    const history = page.getByRole("heading", { name: "Historique" }).locator("..");
+    for (const status of ["a_prendre_en_charge", "affectee", "en_cours", "terminee"]) await history.getByText(status, { exact: false }).waitFor();
+    const saved = await Intervention.findOne({ titre: "Panne E2E" }); assert.equal(saved.statut, "terminee"); assert.equal(saved.notes.length, 1);
+  } finally {
+    if (browser) await browser.close(); if (vite) await vite.close(); if (api) await new Promise((resolve) => api.close(resolve));
+    if (mongoose.connection.readyState === 1) await mongoose.connection.dropDatabase(); await mongoose.disconnect();
+  }
+});
