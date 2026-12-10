@@ -50,6 +50,21 @@ test("reporting a breakdown validates ownership and preserves transaction consis
     assert.equal(result.historiqueStatuts[0].acteur, client.id);
     assert.equal(result.historiqueStatuts[0].statut, result.statut);
     assert.ok(!Number.isNaN(Date.parse(result.historiqueStatuts[0].date)));
+    const get = (path, user) => fetch(base + path, { headers: user ? { Authorization: `Bearer ${jwt.sign({ userId: user.id }, process.env.JWT_SECRET)}` } : {} });
+    assert.equal((await get("/interventions")).status, 401);
+    const ownList = await (await get(`/interventions?statut=a_prendre_en_charge&secteur=${active.id}`, client)).json();
+    assert.equal(ownList.length, 1);
+    assert.equal(ownList[0]._id, result._id);
+    assert.equal((await (await get(`/interventions?statut=terminee&secteur=${active.id}`, client)).json()).length, 0);
+    assert.equal((await (await get("/interventions", other)).json()).length, 0);
+    assert.equal((await (await get("/interventions", technician)).json()).length, 0);
+    assert.equal((await get(`/interventions/${result._id}`, other)).status, 404);
+    assert.equal((await get(`/interventions/${result._id}`, technician)).status, 404);
+    const detail = await (await get(`/interventions/${result._id}`, client)).json();
+    assert.equal(detail.site.nom, "Site actif");
+    assert.equal(detail.historiqueStatuts[0].acteur.nom, "Client Test");
+    assert.equal((await get("/interventions?statut=invalid", client)).status, 400);
+    assert.equal((await get("/interventions?secteur=invalid", client)).status, 400);
     const raceSite = await Site.create({ nom: "Site concurrent", adresse: "Adresse concurrente", client: client.id, secteur: active.id, localisation: point });
     const [report, update] = await Promise.all([
       post({ ...valid, site: raceSite.id }),

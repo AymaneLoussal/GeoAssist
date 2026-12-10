@@ -1,4 +1,7 @@
-import { reportBreakdown } from "../services/interventionService.js";
+import { reportBreakdown, listInterventions, getIntervention } from "../services/interventionService.js";
+
+export const list = async (req, res) => res.json(await listInterventions(req.user, req.query));
+export const detail = async (req, res) => res.json(await getIntervention(req.user, req.params.id));
 
 export const createIntervention = async (req, res) => {
   const intervention = await reportBreakdown(req.body, req.user._id);
