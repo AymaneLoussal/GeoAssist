@@ -1,3 +1,3 @@
-import Secteur from "../models/Secteur.js";
+import { findSecteursByStatus } from "../repositories/secteurRepository.js";
 
-export const findSecteurs = (actif) => Secteur.find({ actif }).sort({ libelle: 1 });
+export const findSecteurs = (actif) => findSecteursByStatus(actif);

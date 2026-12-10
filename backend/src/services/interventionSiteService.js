@@ -1,9 +1,5 @@
-import Site from "../models/Site.js";
+import { writeSiteForIntervention } from "../repositories/siteRepository.js";
 
 export const lockSiteForIntervention = async (siteId, clientId, session) => {
-  return Site.findOneAndUpdate(
-    { _id: siteId, client: clientId },
-    { $inc: { __v: 1 } },
-    { session, returnDocument: "after" }
-  );
+  return writeSiteForIntervention(siteId, clientId, session);
 };

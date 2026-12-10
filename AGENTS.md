@@ -4,7 +4,7 @@
 - Use clear variable and function names and minimal or no comments.
 - Avoid unnecessary abstractions, generic helpers, design patterns, and dependencies.
 - Follow KISS, DRY, SRP, and YAGNI.
-- Preserve the existing project architecture and use simple async/await.
+- Preserve the routes → middlewares → controllers → services → repositories → models architecture and use simple async/await. Middleware may use repositories for authentication.
 - Respect security and business rules.
 - Do not introduce Docker or rewrite working code without a clear reason.
 - Never commit secrets or environment credentials.
@@ -20,3 +20,12 @@
 - Create a pull request for each completed feature. Merge only when acceptance criteria pass, tests succeed and there are no conflicts. If pull request tools are unavailable, provide the compare URL.
 - Preserve local changes and database records. Never force push or rewrite Git history.
 - Intervention creation must follow `backend/INTERVENTION_SITE_CONSISTENCY.md` so concurrent site edits remain consistent.
+
+## Geolocation and assignment
+
+- Use MongoDB GeoJSON and the existing 2dsphere index; implement geospatial database queries and aggregation pipelines in repositories.
+- Use backend `$geoNear` for proximity searches, validate a radius of 0.1–50 km and convert kilometers to meters.
+- Return at most five available interventions sorted by distance.
+- When a technician accepts an intervention, revalidate actual distance on the backend using the technician's latest stored position; never trust a distance supplied or calculated by the frontend.
+- Recheck technician availability, active missions and intervention status during assignment.
+- Prevent concurrent assignment of the same intervention and multiple active missions per technician.
