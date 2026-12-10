@@ -84,7 +84,7 @@ test("authentication in a real browser", async () => {
     const { default: Intervention } = await import("../../backend/src/models/Intervention.js");
     const secteur = await Secteur.create({ code: "TEST", libelle: "Secteur test", actif: true });
     const site = await Site.create({ nom: "Site test", adresse: "Adresse test", client: client.id, secteur: secteur.id, localisation: technician.localisation });
-    await Intervention.create({ titre: "Panne proche", description: "Une panne proche", client: client.id, site: site.id, secteur: secteur.id, localisation: technician.localisation });
+    await Intervention.create({ titre: "Panne proche", description: "Une panne proche", client: client.id, site: site.id, secteur: secteur.id, localisation: technician.localisation, historiqueStatuts: [{ statut: "a_prendre_en_charge", acteur: client.id }] });
     await page.getByRole("button", { name: "Rechercher" }).click();
     await page.getByText("Panne proche", { exact: false }).waitFor();
     await page.route("**/prise-en-charge", (route) => route.fulfill({ status: 409, contentType: "application/json", body: "{}" }));
@@ -102,6 +102,8 @@ test("authentication in a real browser", async () => {
     await page.getByRole("button", { name: "Terminer" }).click();
     await page.getByText("Panne proche — terminee", { exact: false }).waitFor();
     await page.getByLabel("Observation", { exact: true }).waitFor({ state: "hidden" });
+    const history = page.getByRole("heading", { name: "Historique" }).locator("..");
+    for (const statut of ["a_prendre_en_charge", "affectee", "en_cours", "terminee"]) await history.getByText(statut, { exact: false }).waitFor();
     await page.reload();
     await page.getByText("Espace Technicien").waitFor();
     await page.goto(`${baseUrl}/client`);
