@@ -139,6 +139,8 @@ test("client sites, active sectors and page states", async () => {
     await page.getByText("Note du client", { exact: false }).waitFor();
     await page.getByLabel("Statut", { exact: true }).selectOption("terminee");
     await page.getByText("Aucun signalement.").waitFor();
+    await page.locator(".leaflet-container").waitFor();
+    await page.locator(".leaflet-container .leaflet-interactive").first().waitFor();
     await page.getByLabel("Statut", { exact: true }).selectOption("a_prendre_en_charge");
     await page.getByLabel("Secteur", { exact: true }).selectOption({ label: "Secteur actif" });
     await page.getByRole("button", { name: "Panne réseau" }).waitFor();

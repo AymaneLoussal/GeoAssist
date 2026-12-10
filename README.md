@@ -55,6 +55,8 @@ npm run build:frontend
 
 The end-to-end test creates a site and report, then exercises position, proximity, assignment, mission, note, closure, history and statistics. Backend tests cover ownership, invalid input, rollback, radius limits, concurrent assignment, seed repeatability and the 60-minute statistics example. No ESLint script is configured.
 
+Presentation guidance is in [docs/SOUTENANCE.md](docs/SOUTENANCE.md).
+
 ## Architecture and data
 
 Requests pass through routes, middleware, controllers, services, repositories and Mongoose models. Controllers handle HTTP; services enforce rules and orchestrate transactions; repositories perform queries and aggregations. The four collections are users, sectors, sites and interventions. See [backend architecture](backend/ARCHITECTURE.md) and [site consistency](backend/INTERVENTION_SITE_CONSISTENCY.md).
@@ -65,6 +67,8 @@ Two repository aggregations implement the main reporting queries:
 
 1. Nearby work: `$geoNear` is the first stage, with available/unassigned status, a radius converted from km to meters, followed by `$limit: 5`, site/sector lookups and a restricted projection with distance in km.
 2. Sector statistics: `$match` restricts the client and optional reporting period; `$group` counts reports and closed reports and uses `$avg` for closed durations; `$lookup` and `$project` return sector information, including inactive sectors. No closed reports yields a null average.
+
+Main dependencies: Express handles HTTP routes; Mongoose models and queries MongoDB; bcryptjs checks password hashes; jsonwebtoken creates and verifies JWTs; cors controls browser origins; dotenv loads local configuration. React and React Router provide the interface and navigation; Leaflet and React Leaflet provide maps; Vite builds and serves the frontend; Tailwind CSS provides styling; Playwright Core drives browser tests.
 
 ## API
 

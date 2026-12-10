@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useEffect, useState } from "react";
-import { CircleMarker, MapContainer, Popup, TileLayer, useMapEvents } from "react-leaflet";
+import { CircleMarker, MapContainer, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { updateAvailability, updatePosition } from "../services/technicienService.js";
 import { fetchIntervention, fetchInterventions, fetchNearby, takeIntervention, updateInterventionStatus } from "../services/interventionService.js";
@@ -9,6 +9,8 @@ import InterventionNotes from "../components/InterventionNotes.jsx";
 import InterventionHistory from "../components/InterventionHistory.jsx";
 
 function SelectPosition({ position, onSelect }) {
+  const map = useMap();
+  useEffect(() => { if (position) map.setView([position[1], position[0]], map.getZoom()); }, [map, position]);
   useMapEvents({ click: (event) => onSelect([event.latlng.lng, event.latlng.lat]) });
   return position ? <CircleMarker center={[position[1], position[0]]} radius={8} /> : null;
 }
