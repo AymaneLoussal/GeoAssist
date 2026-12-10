@@ -8,6 +8,7 @@
     "build": "vite build",
     "test:auth": "node --test tests/browser-auth.test.js",
     "test:sites": "node --test tests/browser-sites.test.js",
+    "test:e2e": "node --test tests/browser-e2e.test.js",
     "preview": "vite preview"
   },
   "dependencies": {
