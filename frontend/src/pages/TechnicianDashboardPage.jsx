@@ -1,9 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useState } from "react";
-import { CircleMarker, MapContainer, TileLayer, useMapEvents } from "react-leaflet";
+import { CircleMarker, MapContainer, Popup, TileLayer, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { updateAvailability, updatePosition } from "../services/technicienService.js";
+import { fetchNearby } from "../services/interventionService.js";
 
 function SelectPosition({ position, onSelect }) {
   useMapEvents({ click: (event) => onSelect([event.latlng.lng, event.latlng.lat]) });
@@ -18,6 +19,8 @@ function TechnicianDashboardPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [radius, setRadius] = useState("5");
+  const [nearby, setNearby] = useState(null);
 
   const savePosition = async () => {
     if (!position) { setError("Sélectionnez une position sur la carte."); return; }
@@ -39,6 +42,15 @@ function TechnicianDashboardPage() {
     setSaving(true); setError(""); setMessage("");
     try { const result = await updateAvailability(nextAvailable); setAvailable(result.disponible); setMessage("Disponibilité enregistrée."); }
     catch { setAvailable(!nextAvailable); setError("Impossible d'enregistrer la disponibilité."); }
+    finally { setSaving(false); }
+  };
+
+  const search = async (event) => {
+    event.preventDefault();
+    if (!Number.isFinite(Number(radius)) || Number(radius) < 0.1 || Number(radius) > 50) { setError("Le rayon doit être compris entre 0,1 et 50 km."); return; }
+    setSaving(true); setError(""); setMessage("");
+    try { setNearby(await fetchNearby(radius)); }
+    catch { setNearby(null); setError("Recherche impossible : vérifiez votre position enregistrée, votre disponibilité et vos missions actives."); }
     finally { setSaving(false); }
   };
 
@@ -87,12 +99,19 @@ function TechnicianDashboardPage() {
           <MapContainer center={position ? [position[1], position[0]] : [33.5731, -7.5898]} zoom={11} className="mt-4 h-72 w-full" aria-label="Carte de position technicien">
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="OpenStreetMap contributors" />
             <SelectPosition position={position} onSelect={setPosition} />
+            {nearby?.map((item) => <CircleMarker key={item._id} center={[item.site.localisation.coordinates[1], item.site.localisation.coordinates[0]]} radius={7} pathOptions={{ color: "red" }}><Popup>{item.titre} — {item.distance.toFixed(2)} km</Popup></CircleMarker>)}
           </MapContainer>
           <p>{position ? `Latitude : ${position[1].toFixed(5)}, longitude : ${position[0].toFixed(5)}` : "Aucune position sélectionnée."}</p>
           <button type="button" onClick={savePosition} disabled={saving} className="mt-3 rounded bg-blue-600 px-3 py-2 text-white">Enregistrer la position</button>
           <label className="mt-4 block"><input type="checkbox" checked={available} onChange={changeAvailability} disabled={saving} /> Disponible</label>
           {message && <p role="status">{message}</p>}
           {error && <p role="alert">{error}</p>}
+          <form onSubmit={search} className="mt-6 space-y-3">
+            <label htmlFor="radius">Rayon en kilomètres</label>{" "}
+            <input id="radius" type="number" min="0.1" max="50" step="0.1" value={radius} onChange={(event) => setRadius(event.target.value)} className="rounded border px-2 py-1" />{" "}
+            <button type="submit" disabled={saving} className="rounded bg-blue-600 px-3 py-2 text-white">Rechercher</button>
+          </form>
+          {nearby && (nearby.length === 0 ? <p>Aucune intervention proche.</p> : <ul className="mt-3 space-y-2">{nearby.map((item) => <li key={item._id}>{item.titre} — {item.site.nom} — {item.secteur.libelle} — {item.distance.toFixed(2)} km</li>)}</ul>)}
         </section>
       </main>
     </div>
