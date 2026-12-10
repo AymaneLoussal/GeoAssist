@@ -1,8 +1,37 @@
 import mongoose from "mongoose";
 import { lockSiteForIntervention } from "./interventionSiteService.js";
 import { findSecteurById } from "../repositories/secteurRepository.js";
-import { createIntervention, findInterventions, findIntervention, technicianHasActiveMission, findNearbyInterventions } from "../repositories/interventionRepository.js";
+import { createIntervention, findInterventions, findIntervention, technicianHasActiveMission, findNearbyInterventions, findAvailableIntervention, assignIntervention } from "../repositories/interventionRepository.js";
+import { lockTechnician } from "../repositories/userRepository.js";
 import { INTERVENTION_STATUTS } from "../models/Intervention.js";
+
+export const takeIntervention = async (id, technicianId, data) => {
+  if (!mongoose.isValidObjectId(id) || !data || Object.keys(data).length !== 1 || typeof data.rayon !== "number" || !Number.isFinite(data.rayon) || data.rayon < 0.1 || data.rayon > 50) {
+    const error = new Error("Invalid assignment data"); error.statusCode = 400; throw error;
+  }
+  const conflict = () => { const error = new Error("Intervention unavailable or outside radius"); error.statusCode = 409; return error; };
+  const session = await mongoose.startSession();
+  try {
+    let result;
+    await session.withTransaction(async () => {
+      const technician = await lockTechnician(technicianId, session);
+      if (!technician?.disponible || !technician.localisation || await technicianHasActiveMission(technicianId, session)) throw conflict();
+      const intervention = await findAvailableIntervention(id, session);
+      if (!intervention) throw conflict();
+      const [lon1, lat1] = technician.localisation.coordinates.map((value) => value * Math.PI / 180);
+      const [lon2, lat2] = intervention.localisation.coordinates.map((value) => value * Math.PI / 180);
+      const a = Math.min(1, Math.sin((lat2 - lat1) / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2) ** 2);
+      const distance = 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      if (distance > data.rayon) throw conflict();
+      result = await assignIntervention(id, technicianId, session);
+      if (!result) throw conflict();
+    });
+    return result;
+  } catch (error) {
+    if (error.code === 11000) throw conflict();
+    throw error;
+  } finally { await session.endSession(); }
+};
 
 export const searchNearby = async (user, query) => {
   const radius = Number(query.rayon);
