@@ -5,6 +5,13 @@ import { createIntervention, findInterventions, findIntervention, technicianHasA
 import { lockTechnician } from "../repositories/userRepository.js";
 import { INTERVENTION_STATUTS } from "../models/Intervention.js";
 
+export const prepareAssignment = (technician, hasActiveMission, date = new Date()) => {
+  if (!technician?.disponible || !technician.localisation || hasActiveMission) return null;
+  return { statut: "affectee", technicien: technician._id, history: { statut: "affectee", acteur: technician._id, date } };
+};
+
+export const previousStatusFor = (next) => ({ en_cours: "affectee", terminee: "en_cours" })[next] || null;
+
 export const addNote = async (id, user, data) => {
   if (!mongoose.isValidObjectId(id) || !data || Object.keys(data).length !== 1 || typeof data.texte !== "string" || !data.texte.trim() || data.texte.trim().length > 1000) {
     const error = new Error("Invalid note"); error.statusCode = 400; throw error;
@@ -18,7 +25,7 @@ export const changeStatus = async (id, technicianId, data) => {
   if (!mongoose.isValidObjectId(id) || !data || Object.keys(data).length !== 1 || !["en_cours", "terminee"].includes(data.statut)) {
     const error = new Error("Invalid status data"); error.statusCode = 400; throw error;
   }
-  const previous = data.statut === "en_cours" ? "affectee" : "en_cours";
+  const previous = previousStatusFor(data.statut);
   const result = await transitionIntervention(id, technicianId, previous, data.statut, new Date());
   if (!result) { const error = new Error("Invalid transition or intervention unavailable"); error.statusCode = 409; throw error; }
   return result;
@@ -34,7 +41,8 @@ export const takeIntervention = async (id, technicianId, data) => {
     let result;
     await session.withTransaction(async () => {
       const technician = await lockTechnician(technicianId, session);
-      if (!technician?.disponible || !technician.localisation || await technicianHasActiveMission(technicianId, session)) throw conflict();
+      const assignment = prepareAssignment(technician, await technicianHasActiveMission(technicianId, session));
+      if (!assignment) throw conflict();
       const intervention = await findAvailableIntervention(id, session);
       if (!intervention) throw conflict();
       const [lon1, lat1] = technician.localisation.coordinates.map((value) => value * Math.PI / 180);
@@ -42,7 +50,7 @@ export const takeIntervention = async (id, technicianId, data) => {
       const a = Math.min(1, Math.sin((lat2 - lat1) / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2) ** 2);
       const distance = 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
       if (distance > data.rayon) throw conflict();
-      result = await assignIntervention(id, technicianId, session);
+      result = await assignIntervention(id, assignment, session);
       if (!result) throw conflict();
     });
     return result;
