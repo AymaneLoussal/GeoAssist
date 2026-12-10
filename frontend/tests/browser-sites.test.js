@@ -111,6 +111,28 @@ test("client sites, active sectors and page states", async () => {
     assert.ok(createdBody.localisation.coordinates[1] > 0);
     await page.unroute("**/api/sites");
 
+    await page.getByRole("link", { name: "Signaler une panne" }).click();
+    await page.getByRole("option", { name: "Site principal" }).waitFor({ state: "attached" });
+    assert.equal(await page.getByRole("option", { name: "Ancien site modifié" }).count(), 0);
+    assert.equal(await page.getByRole("option", { name: "Site privé" }).count(), 0);
+    await page.getByRole("button", { name: "Envoyer le signalement" }).click();
+    await page.getByRole("alert").waitFor();
+    await page.getByLabel("Site", { exact: true }).selectOption({ label: "Site principal" });
+    await page.getByText("Adresse actualisée — Secteur actif").waitFor();
+    await page.getByLabel("Titre").fill("Panne réseau");
+    await page.getByLabel("Description").fill("La connexion est interrompue.");
+    await page.route("**/api/interventions", (route) => route.fulfill({ status: 400, contentType: "application/json", body: "{}" }));
+    await page.getByRole("button", { name: "Envoyer le signalement" }).click();
+    await page.getByText("Impossible d'envoyer le signalement.", { exact: false }).waitFor();
+    await page.unroute("**/api/interventions");
+    await page.getByRole("button", { name: "Envoyer le signalement" }).click();
+    await page.getByText("Votre signalement a été envoyé.").waitFor();
+    const createdReport = await Intervention.findOne({ titre: "Panne réseau" });
+    assert.equal(createdReport.client.toString(), client.id);
+    assert.equal(createdReport.historiqueStatuts.length, 1);
+    await page.getByRole("link", { name: "Mes sites", exact: true }).click();
+    await page.getByText("Site principal").waitFor();
+
     await page.route("**/api/sites", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 500));
       await route.continue();

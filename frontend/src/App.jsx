@@ -3,6 +3,7 @@ import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import { AuthProvider, getHomePathByRole, useAuth } from "./context/AuthContext.jsx";
 import ClientDashboardPage from "./pages/ClientDashboardPage.jsx";
 import ClientSitesPage from "./pages/ClientSitesPage.jsx";
+import ReportBreakdownPage from "./pages/ReportBreakdownPage.jsx";
 import ClientLayout from "./components/ClientLayout.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import TechnicianDashboardPage from "./pages/TechnicianDashboardPage.jsx";
@@ -51,6 +52,14 @@ function App() {
                 <ClientLayout>
                   <ClientSitesPage />
                 </ClientLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/client/signalement"
+            element={
+              <ProtectedRoute allowedRoles={["client"]}>
+                <ClientLayout><ReportBreakdownPage /></ClientLayout>
               </ProtectedRoute>
             }
           />

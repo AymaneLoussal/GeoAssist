@@ -26,9 +26,10 @@ function ClientLayout({ children }) {
             </div>
             <button type="button" onClick={handleLogout} className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100">Se déconnecter</button>
           </div>
-          <nav aria-label="Navigation client" className="flex w-full gap-2 border-t border-slate-100 pt-3">
+          <nav aria-label="Navigation client" className="flex w-full flex-wrap gap-2 border-t border-slate-100 pt-3">
             <NavLink to="/client" end className={linkClass}>Accueil</NavLink>
             <NavLink to="/client/sites" className={linkClass}>Mes sites</NavLink>
+            <NavLink to="/client/signalement" className={linkClass}>Signaler une panne</NavLink>
           </nav>
         </div>
       </header>

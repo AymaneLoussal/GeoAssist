@@ -1,0 +1,34 @@
+import mongoose from "mongoose";
+import { lockSiteForIntervention } from "./interventionSiteService.js";
+import { findSecteurById } from "../repositories/secteurRepository.js";
+import { createIntervention } from "../repositories/interventionRepository.js";
+
+export const reportBreakdown = async (data, clientId) => {
+  if (!data || typeof data !== "object" || Array.isArray(data) ||
+      Object.keys(data).some((key) => !["titre", "description", "site"].includes(key)) ||
+      typeof data.titre !== "string" || data.titre.trim().length < 3 || data.titre.trim().length > 150 ||
+      typeof data.description !== "string" || data.description.trim().length < 5 || data.description.trim().length > 2000 ||
+      typeof data.site !== "string" || !mongoose.isValidObjectId(data.site)) {
+    const error = new Error("Invalid intervention data"); error.statusCode = 400; throw error;
+  }
+  const session = await mongoose.startSession();
+  try {
+    let intervention;
+    await session.withTransaction(async () => {
+      const site = await lockSiteForIntervention(data.site, clientId, session);
+      if (!site) { const error = new Error("Site not found"); error.statusCode = 404; throw error; }
+      const secteur = await findSecteurById(site.secteur, session);
+      if (!secteur || !secteur.actif) { const error = new Error("Site sector is inactive or unavailable"); error.statusCode = 400; throw error; }
+      const date = new Date();
+      intervention = await createIntervention({
+        titre: data.titre.trim(), description: data.description.trim(), site: site._id,
+        secteur: site.secteur, client: clientId, localisation: site.localisation,
+        statut: "a_prendre_en_charge", technicien: null, closedAt: null,
+        historiqueStatuts: [{ statut: "a_prendre_en_charge", acteur: clientId, date }],
+      }, session);
+    });
+    return intervention;
+  } finally {
+    await session.endSession();
+  }
+};
