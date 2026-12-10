@@ -5,6 +5,7 @@ import authRoutes from "./routes/authRoutes.js";
 import secteurRoutes from "./routes/secteurRoutes.js";
 import siteRoutes from "./routes/siteRoutes.js";
 import interventionRoutes from "./routes/interventionRoutes.js";
+import technicienRoutes from "./routes/technicienRoutes.js";
 import { notFound, errorHandler } from "./middlewares/errorMiddleware.js";
 
 const app = express();
@@ -28,6 +29,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/secteurs", secteurRoutes);
 app.use("/api/sites", siteRoutes);
 app.use("/api/interventions", interventionRoutes);
+app.use("/api/techniciens", technicienRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

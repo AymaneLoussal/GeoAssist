@@ -28,6 +28,14 @@ test("reporting a breakdown validates ownership and preserves transaction consis
     const base = `http://127.0.0.1:${server.address().port}/api`;
     const request = (path, method, body, user) => fetch(base + path, { method, headers: { "Content-Type": "application/json", ...(user ? { Authorization: `Bearer ${jwt.sign({ userId: user.id }, process.env.JWT_SECRET)}` } : {}) }, body: JSON.stringify(body) });
     const valid = { titre: "Panne réseau", description: "La connexion est interrompue", site: site.id };
+    const position = { localisation: { type: "Point", coordinates: [-9.2, 32.3] } };
+    assert.equal((await request("/techniciens/me/position", "PATCH", position, client)).status, 403);
+    assert.equal((await request("/techniciens/me/position", "PATCH", { localisation: { type: "Point", coordinates: [181, 0] } }, technician)).status, 400);
+    assert.equal((await request("/techniciens/me/disponibilite", "PATCH", { disponible: "true" }, technician)).status, 400);
+    const positionResult = await (await request("/techniciens/me/position", "PATCH", position, technician)).json();
+    assert.deepEqual(positionResult.localisation.coordinates, position.localisation.coordinates);
+    assert.ok(!Number.isNaN(Date.parse(positionResult.positionUpdatedAt)));
+    assert.equal((await (await request("/techniciens/me/disponibilite", "PATCH", { disponible: true }, technician)).json()).disponible, true);
     const post = (body, user = client) => request("/interventions", "POST", body, user);
     assert.equal((await request("/interventions", "POST", valid)).status, 401);
     assert.equal((await post(valid, technician)).status, 403);
