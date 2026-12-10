@@ -93,10 +93,15 @@ test("authentication in a real browser", async () => {
     await page.unroute("**/prise-en-charge");
     await page.getByRole("button", { name: "Prendre en charge" }).click();
     await page.getByText("Intervention prise en charge.").waitFor();
+    await page.getByRole("button", { name: "Panne proche", exact: true }).click();
+    await page.getByLabel("Observation", { exact: true }).fill("Note du technicien");
+    await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+    await page.getByText("Note du technicien", { exact: false }).waitFor();
     await page.getByRole("button", { name: "Démarrer" }).click();
     await page.getByRole("button", { name: "Terminer" }).waitFor();
     await page.getByRole("button", { name: "Terminer" }).click();
     await page.getByText("Panne proche — terminee", { exact: false }).waitFor();
+    await page.getByLabel("Observation", { exact: true }).waitFor({ state: "hidden" });
     await page.reload();
     await page.getByText("Espace Technicien").waitFor();
     await page.goto(`${baseUrl}/client`);
