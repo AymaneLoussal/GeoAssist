@@ -1,9 +1,18 @@
 import mongoose from "mongoose";
 import { lockSiteForIntervention } from "./interventionSiteService.js";
 import { findSecteurById } from "../repositories/secteurRepository.js";
-import { createIntervention, findInterventions, findIntervention, technicianHasActiveMission, findNearbyInterventions, findAvailableIntervention, assignIntervention, transitionIntervention } from "../repositories/interventionRepository.js";
+import { createIntervention, findInterventions, findIntervention, technicianHasActiveMission, findNearbyInterventions, findAvailableIntervention, assignIntervention, transitionIntervention, appendNote } from "../repositories/interventionRepository.js";
 import { lockTechnician } from "../repositories/userRepository.js";
 import { INTERVENTION_STATUTS } from "../models/Intervention.js";
+
+export const addNote = async (id, user, data) => {
+  if (!mongoose.isValidObjectId(id) || !data || Object.keys(data).length !== 1 || typeof data.texte !== "string" || !data.texte.trim() || data.texte.trim().length > 1000) {
+    const error = new Error("Invalid note"); error.statusCode = 400; throw error;
+  }
+  const result = await appendNote(id, user._id, user.role, data.texte.trim());
+  if (!result) { const error = new Error("Intervention unavailable or closed"); error.statusCode = 409; throw error; }
+  return result.notes[result.notes.length - 1];
+};
 
 export const changeStatus = async (id, technicianId, data) => {
   if (!mongoose.isValidObjectId(id) || !data || Object.keys(data).length !== 1 || !["en_cours", "terminee"].includes(data.statut)) {
