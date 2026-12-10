@@ -157,6 +157,17 @@ test("client sites, active sectors and page states", async () => {
     await page.reload();
     await page.getByRole("alert").waitFor();
     await page.unroute("**/api/sites");
+    await page.route("**/api/statistiques/secteurs?*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ secteur: { _id: active.id, libelle: "Secteur actif", actif: true }, total: 3, terminees: 2, moyenneMinutes: 60 }, { secteur: { _id: inactive.id, libelle: "Ancien secteur", actif: false }, total: 1, terminees: 0, moyenneMinutes: null }]) }));
+    await page.getByRole("link", { name: "Accueil", exact: true }).click();
+    await page.getByText("Moyenne : 60.0 min", { exact: false }).waitFor();
+    await page.getByText("Moyenne : Non disponible", { exact: false }).waitFor();
+    await page.getByLabel("Du").fill("2026-01-01");
+    await page.getByLabel("Au").fill("2026-12-31");
+    await page.getByRole("button", { name: "Filtrer" }).click();
+    await page.getByText("Moyenne : 60.0 min", { exact: false }).waitFor();
+    await page.unroute("**/api/statistiques/secteurs?*");
+    await page.getByRole("link", { name: "Mes sites", exact: true }).click();
+    await page.getByRole("heading", { name: "Site principal", exact: true }).waitFor();
     await page.getByRole("button", { name: "Se déconnecter" }).click();
     await page.waitForURL("**/login");
     await page.locator("#email").fill(empty.email);

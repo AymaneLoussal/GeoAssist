@@ -47,3 +47,16 @@ export const findNearbyInterventions = (position, radiusKm) => Intervention.aggr
   { $unwind: "$secteur" },
   { $project: { titre: 1, "site._id": 1, "site.nom": 1, "site.localisation": 1, "secteur._id": 1, "secteur.libelle": 1, distance: { $divide: ["$distanceMeters", 1000] } } },
 ]);
+
+export const aggregateSectorStatistics = (client, start, end) => {
+  const filter = { client };
+  if (start || end) filter.createdAt = { ...(start ? { $gte: start } : {}), ...(end ? { $lt: end } : {}) };
+  return Intervention.aggregate([
+    { $match: filter },
+    { $group: { _id: "$secteur", total: { $sum: 1 }, terminees: { $sum: { $cond: [{ $eq: ["$statut", "terminee"] }, 1, 0] } }, moyenneMinutes: { $avg: { $cond: [{ $and: [{ $eq: ["$statut", "terminee"] }, { $ne: ["$closedAt", null] }] }, { $divide: [{ $subtract: ["$closedAt", "$createdAt"] }, 60000] }, null] } } } },
+    { $lookup: { from: "secteurs", localField: "_id", foreignField: "_id", as: "secteur" } },
+    { $unwind: "$secteur" },
+    { $project: { _id: 0, secteur: { _id: "$secteur._id", libelle: "$secteur.libelle", actif: "$secteur.actif" }, total: 1, terminees: 1, moyenneMinutes: 1 } },
+    { $sort: { "secteur.libelle": 1 } },
+  ]);
+};

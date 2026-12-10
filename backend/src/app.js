@@ -6,6 +6,7 @@ import secteurRoutes from "./routes/secteurRoutes.js";
 import siteRoutes from "./routes/siteRoutes.js";
 import interventionRoutes from "./routes/interventionRoutes.js";
 import technicienRoutes from "./routes/technicienRoutes.js";
+import statistiquesRoutes from "./routes/statistiquesRoutes.js";
 import { notFound, errorHandler } from "./middlewares/errorMiddleware.js";
 
 const app = express();
@@ -30,6 +31,7 @@ app.use("/api/secteurs", secteurRoutes);
 app.use("/api/sites", siteRoutes);
 app.use("/api/interventions", interventionRoutes);
 app.use("/api/techniciens", technicienRoutes);
+app.use("/api/statistiques", statistiquesRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
