@@ -17,7 +17,14 @@ export const findInterventions = (filter) =>
 export const findIntervention = (filter) =>
   Intervention.findOne(filter).populate("site", "nom adresse localisation").populate("secteur", "libelle actif").populate("historiqueStatuts.acteur", "nom role").populate("notes.auteur", "nom role").lean();
 
-export const technicianHasActiveMission = (technicien) => Intervention.exists({ technicien, statut: { $in: ["affectee", "en_cours"] } });
+export const technicianHasActiveMission = (technicien, session = null) => Intervention.exists({ technicien, statut: { $in: ["affectee", "en_cours"] } }).session(session);
+
+export const findAvailableIntervention = (id, session) => Intervention.findOne({ _id: id, statut: "a_prendre_en_charge", technicien: null }).session(session);
+export const assignIntervention = (id, technicien, session) => Intervention.findOneAndUpdate(
+  { _id: id, statut: "a_prendre_en_charge", technicien: null },
+  { $set: { statut: "affectee", technicien }, $push: { historiqueStatuts: { statut: "affectee", acteur: technicien, date: new Date() } } },
+  { session, returnDocument: "after", runValidators: true }
+);
 
 export const findNearbyInterventions = (position, radiusKm) => Intervention.aggregate([
   { $geoNear: { near: position, key: "localisation", distanceField: "distanceMeters", maxDistance: radiusKm * 1000, spherical: true, query: { statut: "a_prendre_en_charge", technicien: null } } },

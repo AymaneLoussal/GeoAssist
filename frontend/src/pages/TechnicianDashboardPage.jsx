@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CircleMarker, MapContainer, Popup, TileLayer, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { updateAvailability, updatePosition } from "../services/technicienService.js";
-import { fetchNearby } from "../services/interventionService.js";
+import { fetchNearby, takeIntervention } from "../services/interventionService.js";
 
 function SelectPosition({ position, onSelect }) {
   useMapEvents({ click: (event) => onSelect([event.latlng.lng, event.latlng.lat]) });
@@ -51,6 +51,13 @@ function TechnicianDashboardPage() {
     setSaving(true); setError(""); setMessage("");
     try { setNearby(await fetchNearby(radius)); }
     catch { setNearby(null); setError("Recherche impossible : vérifiez votre position enregistrée, votre disponibilité et vos missions actives."); }
+    finally { setSaving(false); }
+  };
+
+  const take = async (id) => {
+    setSaving(true); setError(""); setMessage("");
+    try { await takeIntervention(id, radius); setNearby(null); setMessage("Intervention prise en charge."); }
+    catch (requestError) { setError(requestError.status === 409 ? "Cette intervention n'est plus disponible ou se trouve hors du rayon." : "Impossible de prendre cette intervention."); }
     finally { setSaving(false); }
   };
 
@@ -111,7 +118,7 @@ function TechnicianDashboardPage() {
             <input id="radius" type="number" min="0.1" max="50" step="0.1" value={radius} onChange={(event) => setRadius(event.target.value)} className="rounded border px-2 py-1" />{" "}
             <button type="submit" disabled={saving} className="rounded bg-blue-600 px-3 py-2 text-white">Rechercher</button>
           </form>
-          {nearby && (nearby.length === 0 ? <p>Aucune intervention proche.</p> : <ul className="mt-3 space-y-2">{nearby.map((item) => <li key={item._id}>{item.titre} — {item.site.nom} — {item.secteur.libelle} — {item.distance.toFixed(2)} km</li>)}</ul>)}
+          {nearby && (nearby.length === 0 ? <p>Aucune intervention proche.</p> : <ul className="mt-3 space-y-2">{nearby.map((item) => <li key={item._id}>{item.titre} — {item.site.nom} — {item.secteur.libelle} — {item.distance.toFixed(2)} km <button type="button" disabled={saving} onClick={() => take(item._id)} className="rounded border px-2 py-1">Prendre en charge</button></li>)}</ul>)}
         </section>
       </main>
     </div>

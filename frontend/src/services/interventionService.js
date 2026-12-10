@@ -8,3 +8,4 @@ export const reportBreakdown = (data) => apiRequest("/interventions", {
 export const fetchInterventions = (params) => apiRequest(`/interventions?${new URLSearchParams(params)}`);
 export const fetchIntervention = (id) => apiRequest(`/interventions/${id}`);
 export const fetchNearby = (rayon) => apiRequest(`/interventions/proches?${new URLSearchParams({ rayon })}`);
+export const takeIntervention = (id, rayon) => apiRequest(`/interventions/${id}/prise-en-charge`, { method: "PATCH", body: JSON.stringify({ rayon: Number(rayon) }) });
