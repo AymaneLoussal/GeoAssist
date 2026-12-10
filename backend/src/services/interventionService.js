@@ -1,9 +1,19 @@
 import mongoose from "mongoose";
 import { lockSiteForIntervention } from "./interventionSiteService.js";
 import { findSecteurById } from "../repositories/secteurRepository.js";
-import { createIntervention, findInterventions, findIntervention, technicianHasActiveMission, findNearbyInterventions, findAvailableIntervention, assignIntervention } from "../repositories/interventionRepository.js";
+import { createIntervention, findInterventions, findIntervention, technicianHasActiveMission, findNearbyInterventions, findAvailableIntervention, assignIntervention, transitionIntervention } from "../repositories/interventionRepository.js";
 import { lockTechnician } from "../repositories/userRepository.js";
 import { INTERVENTION_STATUTS } from "../models/Intervention.js";
+
+export const changeStatus = async (id, technicianId, data) => {
+  if (!mongoose.isValidObjectId(id) || !data || Object.keys(data).length !== 1 || !["en_cours", "terminee"].includes(data.statut)) {
+    const error = new Error("Invalid status data"); error.statusCode = 400; throw error;
+  }
+  const previous = data.statut === "en_cours" ? "affectee" : "en_cours";
+  const result = await transitionIntervention(id, technicianId, previous, data.statut, new Date());
+  if (!result) { const error = new Error("Invalid transition or intervention unavailable"); error.statusCode = 409; throw error; }
+  return result;
+};
 
 export const takeIntervention = async (id, technicianId, data) => {
   if (!mongoose.isValidObjectId(id) || !data || Object.keys(data).length !== 1 || typeof data.rayon !== "number" || !Number.isFinite(data.rayon) || data.rayon < 0.1 || data.rayon > 50) {

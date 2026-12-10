@@ -26,6 +26,12 @@ export const assignIntervention = (id, technicien, session) => Intervention.find
   { session, returnDocument: "after", runValidators: true }
 );
 
+export const transitionIntervention = (id, technicien, previousStatus, nextStatus, date) => Intervention.findOneAndUpdate(
+  { _id: id, technicien, statut: previousStatus },
+  { $set: { statut: nextStatus, ...(nextStatus === "terminee" ? { closedAt: date } : {}) }, $push: { historiqueStatuts: { statut: nextStatus, acteur: technicien, date } } },
+  { returnDocument: "after", runValidators: true }
+);
+
 export const findNearbyInterventions = (position, radiusKm) => Intervention.aggregate([
   { $geoNear: { near: position, key: "localisation", distanceField: "distanceMeters", maxDistance: radiusKm * 1000, spherical: true, query: { statut: "a_prendre_en_charge", technicien: null } } },
   { $limit: 5 },
