@@ -91,6 +91,10 @@ test("reporting a breakdown validates ownership and preserves transaction consis
     assert.equal((await (await get("/interventions/proches?rayon=0.1", technician)).json()).length, 2);
     await request("/techniciens/me/disponibilite", "PATCH", { disponible: false }, technician);
     assert.equal((await get("/interventions/proches?rayon=1", technician)).status, 409);
+    await request("/techniciens/me/disponibilite", "PATCH", { disponible: true }, technician);
+    await Intervention.updateOne({ _id: result._id }, { $set: { technicien: technician._id, statut: "affectee" } });
+    assert.equal((await get("/interventions/proches?rayon=1", technician)).status, 409);
+    await Intervention.updateOne({ _id: result._id }, { $set: { technicien: null, statut: "a_prendre_en_charge" } });
     const raceSite = await Site.create({ nom: "Site concurrent", adresse: "Adresse concurrente", client: client.id, secteur: active.id, localisation: point });
     const [report, update] = await Promise.all([
       post({ ...valid, site: raceSite.id }),
