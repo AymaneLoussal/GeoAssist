@@ -64,6 +64,18 @@ test("authentication in a real browser", async () => {
     await login("technicien@example.test", password);
     await page.waitForURL("**/technicien");
     await page.getByText("Espace Technicien").waitFor();
+    await page.evaluate(() => { navigator.geolocation.getCurrentPosition = (success, failure) => failure({ code: 1 }); });
+    await page.getByRole("button", { name: "Utiliser ma position GPS" }).click();
+    await page.getByText("GPS refusé ou indisponible.", { exact: false }).waitFor();
+    await page.locator(".leaflet-container").click({ position: { x: 100, y: 100 } });
+    await page.getByRole("button", { name: "Enregistrer la position" }).click();
+    await page.getByText("Position enregistrée.").waitFor();
+    await page.getByRole("checkbox", { name: "Disponible" }).check();
+    await page.getByText("Disponibilité enregistrée.").waitFor();
+    const technician = await User.findOne({ email: "technicien@example.test" });
+    assert.equal(technician.disponible, true);
+    assert.equal(technician.localisation.type, "Point");
+    assert.ok(technician.positionUpdatedAt);
     await page.reload();
     await page.getByText("Espace Technicien").waitFor();
     await page.goto(`${baseUrl}/client`);
