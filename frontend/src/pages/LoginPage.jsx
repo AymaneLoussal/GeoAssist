@@ -80,17 +80,23 @@ function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-8">
-      <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+    <main className="min-h-screen bg-[#f4f7fa] lg:grid lg:grid-cols-2">
+      <aside className="flex flex-col bg-[#102b3f] px-6 py-8 text-white sm:px-10 lg:min-h-screen lg:px-14 lg:py-14">
+        <p className="text-2xl font-semibold lg:text-3xl">GeoAssist</p>
+        <div className="py-12 lg:my-auto lg:py-0">
+          <p className="text-4xl font-semibold leading-tight sm:text-5xl">La maintenance,<br />au bon endroit.</p>
+          <p className="mt-6 text-lg sm:text-2xl">Localisez. Intervenez. Suivez.</p>
+        </div>
+        <p className="text-sm">Plateforme de maintenance de proximité</p>
+      </aside>
+      <div className="flex items-center justify-center px-4 py-10 sm:px-8">
+      <section className="w-full max-w-[530px] rounded-xl bg-white p-6 sm:p-12 lg:min-h-[540px]">
         <header className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
-            GeoAssist
-          </p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">
-            Connexion
+          <h1 className="text-3xl font-semibold text-[#172536] sm:text-[34px]">
+            Bienvenue
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Accédez à votre espace client ou technicien.
+            Connectez-vous à votre espace sécurisé.
           </p>
         </header>
 
@@ -132,8 +138,8 @@ function LoginPage() {
               }}
               aria-invalid={Boolean(fieldErrors.email)}
               aria-describedby={fieldErrors.email ? "email-error" : undefined}
-              placeholder="exemple@geoassist.ma"
-              className="mt-1.5 block w-full min-h-12 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-2 focus:outline-blue-600"
+              placeholder="nom@entreprise.ma"
+              className="mt-1.5 block w-full min-h-12 rounded-lg border border-transparent bg-[#f4f7fa] px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#087f78] focus:outline-2 focus:outline-[#087f78]"
             />
             {fieldErrors.email && (
               <p id="email-error" className="mt-1.5 text-sm text-red-600">
@@ -168,7 +174,7 @@ function LoginPage() {
                 aria-invalid={Boolean(fieldErrors.password)}
                 aria-describedby={fieldErrors.password ? "password-error" : undefined}
                 placeholder="Votre mot de passe"
-                className="block w-full min-h-12 rounded-lg border border-slate-300 bg-white py-2.5 pl-3.5 pr-20 text-base text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-2 focus:outline-blue-600"
+                className="block w-full min-h-12 rounded-lg border border-transparent bg-[#f4f7fa] py-2.5 pl-3.5 pr-20 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#087f78] focus:outline-2 focus:outline-[#087f78]"
               />
               <button
                 type="button"
@@ -189,12 +195,14 @@ function LoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full min-h-12 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-12 w-full rounded-lg bg-[#087f78] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#066a64] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78] disabled:cursor-not-allowed disabled:opacity-50 sm:w-[180px]"
           >
             {submitting ? "Connexion..." : "Se connecter"}
           </button>
         </form>
+        <p className="mt-8 text-xs text-slate-500">Accès réservé aux comptes existants.</p>
       </section>
+      </div>
     </main>
   );
 }
