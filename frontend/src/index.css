@@ -1,1 +1,21 @@
 @import "tailwindcss";
+
+@theme {
+  --color-blue-50: #e4f4f1;
+  --color-blue-600: #087f78;
+  --color-blue-700: #066b65;
+}
+
+body {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color: #172536;
+}
+
+button, a, input, select, textarea {
+  transition: background-color 150ms, border-color 150ms, color 150ms;
+}
+
+:focus-visible {
+  outline: 2px solid #087f78;
+  outline-offset: 2px;
+}

@@ -7,6 +7,7 @@ import { updateAvailability, updatePosition } from "../services/technicienServic
 import { fetchIntervention, fetchInterventions, fetchNearby, takeIntervention, updateInterventionStatus } from "../services/interventionService.js";
 import InterventionNotes from "../components/InterventionNotes.jsx";
 import InterventionHistory from "../components/InterventionHistory.jsx";
+import StatusBadge from "../components/StatusBadge.jsx";
 
 function SelectPosition({ position, onSelect }) {
   const map = useMap();
@@ -27,6 +28,7 @@ function TechnicianDashboardPage() {
   const [nearby, setNearby] = useState(null);
   const [missions, setMissions] = useState([]);
   const [missionDetail, setMissionDetail] = useState(null);
+  const [section, setSection] = useState("recherche");
 
   const showMission = async (id) => {
     try { setMissionDetail(await fetchIntervention(id)); }
@@ -70,7 +72,7 @@ function TechnicianDashboardPage() {
 
   const take = async (id) => {
     setSaving(true); setError(""); setMessage("");
-    try { await takeIntervention(id, radius); setNearby(null); await loadMissions(); setMessage("Intervention prise en charge."); }
+    try { await takeIntervention(id, radius); setNearby(null); await loadMissions(); setSection("missions"); setMessage("Intervention prise en charge."); }
     catch (requestError) { setError(requestError.status === 409 ? "Cette intervention n'est plus disponible ou se trouve hors du rayon." : "Impossible de prendre cette intervention."); }
     finally { setSaving(false); }
   };
@@ -88,64 +90,69 @@ function TechnicianDashboardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
+    <div className="min-h-screen bg-[#f4f7fa] md:flex">
+      <header className="bg-[#102b3f] text-white md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-5 md:h-full md:flex-col md:items-stretch md:justify-start md:py-8">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+            <p className="text-2xl font-semibold">
               GeoAssist
             </p>
-            <h1 className="text-lg font-bold text-slate-900">Espace Technicien</h1>
+            <h1 className="mt-1 text-xs uppercase text-slate-200">Espace Technicien</h1>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="text-right">
-              <p className="text-sm font-medium text-slate-900">{user?.nom}</p>
-              <p className="text-xs text-slate-500">{user?.email}</p>
+          <div className="flex items-center gap-4 md:order-last md:mt-auto md:flex-col md:items-start">
+            <div className="hidden text-right md:block md:text-left">
+              <p className="text-sm font-medium">{user?.nom}</p>
+              <p className="text-xs text-slate-300">{user?.email}</p>
             </div>
             <button
               type="button"
               onClick={handleLogout}
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-white/10"
             >
               Se déconnecter
             </button>
           </div>
+          <nav aria-label="Navigation technicien" className="flex w-full flex-wrap gap-1 border-t border-white/10 pt-3 md:mt-10 md:flex-col md:border-0"><a href="#recherche" onClick={() => setSection("recherche")} aria-current={section === "recherche" ? "location" : undefined} className={`rounded-lg px-4 py-3 text-sm font-medium ${section === "recherche" ? "bg-blue-600" : "hover:bg-white/10"}`}>Recherche à proximité</a><a href="#missions" onClick={() => setSection("missions")} aria-current={section === "missions" ? "location" : undefined} className={`rounded-lg px-4 py-3 text-sm font-medium ${section === "missions" ? "bg-blue-600" : "hover:bg-white/10"}`}>Mes missions</a></nav>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl p-4 sm:p-6">
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <span className="inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-            Rôle : {user?.role}
-          </span>
-          <h2 className="mt-3 text-xl font-semibold text-slate-900">
-            Bienvenue, {user?.nom}
-          </h2>
-          <p className="mt-2 text-sm text-slate-600">Sélectionnez votre position sur la carte ou utilisez le GPS.</p>
-          <button type="button" onClick={locate} className="mt-4 rounded border px-3 py-2">Utiliser ma position GPS</button>
-          <MapContainer center={position ? [position[1], position[0]] : [33.5731, -7.5898]} zoom={11} className="mt-4 h-72 w-full" aria-label="Carte de position technicien">
+      <div className="min-w-0 flex-1"><div className="hidden h-[76px] items-center justify-between bg-white px-8 text-sm text-slate-500 md:flex"><span>GeoAssist / {section === "missions" ? "Mes missions" : "Recherche à proximité"}</span><span className="font-semibold text-slate-800">{user?.nom}</span></div>
+      <main className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+        {message && <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
+        {error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        <section id="recherche" className={section === "recherche" ? "space-y-6" : "hidden"}>
+          <div><h2 className="text-3xl font-semibold text-slate-900">Interventions à proximité</h2>
+          <p className="mt-2 text-sm text-slate-500">Trouvez les demandes disponibles autour de votre dernière position.</p></div>
+          <div className="flex flex-wrap items-end gap-4 rounded-xl bg-white p-5">
+            <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={available} onChange={changeAvailability} disabled={saving} className="h-4 w-4 accent-[#087f78]" /> Disponible</label>
+            <button type="button" onClick={locate} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Utiliser ma position GPS</button>
+            <a href="#carte-position" className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Choisir sur la carte</a>
+            <form onSubmit={search} className="flex flex-wrap items-end gap-3">
+              <label htmlFor="radius" className="text-sm text-slate-600">Rayon en kilomètres <input id="radius" type="number" min="0.1" max="50" step="0.1" value={radius} onChange={(event) => setRadius(event.target.value)} className="ml-2 w-20 rounded-lg bg-[#f4f7fa] px-3 py-2" /></label>
+              <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">Rechercher</button>
+            </form>
+          </div>
+          <div className="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+          <div id="carte-position" className="min-w-0 rounded-xl bg-white p-4">
+          <MapContainer center={position ? [position[1], position[0]] : [33.5731, -7.5898]} zoom={11} className="h-80 w-full rounded-xl lg:h-[480px]" aria-label="Carte de position technicien">
             <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="OpenStreetMap contributors" />
             <SelectPosition position={position} onSelect={setPosition} />
             {nearby?.map((item) => <CircleMarker key={item._id} center={[item.site.localisation.coordinates[1], item.site.localisation.coordinates[0]]} radius={7} pathOptions={{ color: "red" }}><Popup>{item.titre} — {item.distance.toFixed(2)} km</Popup></CircleMarker>)}
           </MapContainer>
-          <p>{position ? `Latitude : ${position[1].toFixed(5)}, longitude : ${position[0].toFixed(5)}` : "Aucune position sélectionnée."}</p>
-          <button type="button" onClick={savePosition} disabled={saving} className="mt-3 rounded bg-blue-600 px-3 py-2 text-white">Enregistrer la position</button>
-          <label className="mt-4 block"><input type="checkbox" checked={available} onChange={changeAvailability} disabled={saving} /> Disponible</label>
-          {message && <p role="status">{message}</p>}
-          {error && <p role="alert">{error}</p>}
-          <form onSubmit={search} className="mt-6 space-y-3">
-            <label htmlFor="radius">Rayon en kilomètres</label>{" "}
-            <input id="radius" type="number" min="0.1" max="50" step="0.1" value={radius} onChange={(event) => setRadius(event.target.value)} className="rounded border px-2 py-1" />{" "}
-            <button type="submit" disabled={saving} className="rounded bg-blue-600 px-3 py-2 text-white">Rechercher</button>
-          </form>
-          {nearby && (nearby.length === 0 ? <p>Aucune intervention proche.</p> : <ul className="mt-3 space-y-2">{nearby.map((item) => <li key={item._id}>{item.titre} — {item.site.nom} — {item.secteur.libelle} — {item.distance.toFixed(2)} km <button type="button" disabled={saving} onClick={() => take(item._id)} className="rounded border px-2 py-1">Prendre en charge</button></li>)}</ul>)}
-          <section className="mt-6"><h3 className="text-lg font-semibold">Mes missions</h3>
-            {missions.length === 0 ? <p>Aucune mission.</p> : <ul className="space-y-2">{missions.map((mission) => <li key={mission._id}><button type="button" onClick={() => showMission(mission._id)} className="text-blue-700 underline">{mission.titre}</button> — {mission.statut} {mission.statut === "affectee" && <button type="button" disabled={saving} onClick={() => changeStatus(mission._id, "en_cours")} className="rounded border px-2 py-1">Démarrer</button>} {mission.statut === "en_cours" && <button type="button" disabled={saving} onClick={() => changeStatus(mission._id, "terminee")} className="rounded border px-2 py-1">Terminer</button>}</li>)}</ul>}
-            {missionDetail && <div className="mt-4 border-t pt-4"><h4 className="font-semibold">{missionDetail.titre}</h4><p>{missionDetail.description}</p><InterventionHistory entries={missionDetail.historiqueStatuts} /><InterventionNotes intervention={missionDetail} onUpdated={() => showMission(missionDetail._id)} /></div>}
-          </section>
+          <p className="mt-2 text-sm text-slate-500">{position ? `Latitude : ${position[1].toFixed(5)}, longitude : ${position[0].toFixed(5)}` : "Aucune position sélectionnée."}</p>
+          <button type="button" onClick={savePosition} disabled={saving} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">Enregistrer la position</button>
+          </div>
+          <div className="rounded-xl bg-white p-5"><h3 className="font-semibold">{nearby ? `${nearby.length} résultats / 5 maximum` : "Interventions disponibles"}</h3>
+          {!nearby ? <p className="mt-4 text-sm text-slate-500">Lancez une recherche pour afficher les interventions proches.</p> : nearby.length === 0 ? <p className="mt-4 text-sm text-slate-500">Aucune intervention proche.</p> : <ul className="mt-4 space-y-3">{nearby.map((item) => <li key={item._id} className="rounded-lg bg-[#f4f7fa] p-4"><p className="font-semibold">{item.titre}</p><p className="mt-1 text-sm text-slate-500">{item.site.nom} — {item.secteur.libelle} — {item.distance.toFixed(2)} km</p><button type="button" disabled={saving} onClick={() => take(item._id)} className="mt-3 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">Prendre en charge</button></li>)}</ul>}
+          </div></div>
         </section>
+          <section id="missions" className={section === "missions" ? "scroll-mt-4" : "hidden"}><h3 className="text-2xl font-semibold">Mes missions</h3><p className="mt-2 text-sm text-slate-500">Consultez vos missions et effectuez les transitions autorisées.</p>
+            {missions.length === 0 ? <p className="mt-4 rounded-xl bg-white p-5 text-sm text-slate-500">Aucune mission.</p> : <ul className="mt-4 space-y-3">{missions.map((mission) => <li key={mission._id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white p-5"><div><p className="mb-2 text-xs font-semibold uppercase text-blue-700">{mission.statut === "terminee" ? "Mission terminée" : "Mission active"}</p><span><button type="button" onClick={() => showMission(mission._id)} className="font-semibold text-blue-700 underline">{mission.titre}</button> — <StatusBadge status={mission.statut} /></span><p className="mt-2 text-sm text-slate-500">{mission.site?.nom} {mission.secteur?.libelle && `· ${mission.secteur.libelle}`}</p></div>{mission.statut === "affectee" && <button type="button" disabled={saving} onClick={() => changeStatus(mission._id, "en_cours")} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Démarrer</button>} {mission.statut === "en_cours" && <button type="button" disabled={saving} onClick={() => changeStatus(mission._id, "terminee")} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Terminer</button>}</li>)}</ul>}
+            {missionDetail && <div className="mt-6"><h4 className="text-2xl font-semibold">{missionDetail.titre}</h4><p className="mt-1 text-sm text-slate-500">Détail de l'intervention et journal des événements.</p><div className="grid gap-5 lg:grid-cols-[3fr_2fr]"><div><div className="mt-4 rounded-xl bg-white p-5"><h5 className="font-semibold">Informations de l’intervention</h5><p className="mt-3 text-sm">{missionDetail.description}</p><p className="mt-2 text-sm text-slate-500">Site : {missionDetail.site?.nom} — {missionDetail.secteur?.libelle}</p><p className="mt-2 text-sm">Statut : {missionDetail.statut}</p></div><InterventionNotes intervention={missionDetail} onUpdated={() => showMission(missionDetail._id)} /></div><InterventionHistory entries={missionDetail.historiqueStatuts} /></div></div>}
+          </section>
       </main>
+      </div>
     </div>
   );
 }

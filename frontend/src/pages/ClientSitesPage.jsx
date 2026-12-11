@@ -40,19 +40,23 @@ function ClientSitesPage() {
       {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {!loading && !error && (
         <>
+          <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="lg:order-2">
           <CreateSiteForm key={editingSite?._id || "new"} site={editingSite} secteurs={secteurs} onCancel={() => setEditingSite(null)} onCreated={async () => {
             const updatedSites = await fetchSites();
             setSites(updatedSites);
             setSuccess(editingSite ? "Site modifié avec succès." : "Site créé avec succès.");
             setEditingSite(null);
           }} />
+          </div>
+          <div className="space-y-6 lg:order-1">
           {success && <p role="status" className="rounded-lg bg-green-50 p-4 text-sm text-green-700">{success}</p>}
           <section aria-labelledby="sites-title" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <h3 id="sites-title" className="text-lg font-semibold text-slate-900">Vos sites</h3>
             {sites.length === 0 ? <p className="mt-4 text-sm text-slate-600">Vous n'avez pas encore de site.</p> : (
-              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              <ul className="mt-4 grid gap-3">
                 {sites.map((site) => (
-                  <li key={site._id} className="rounded-lg border border-slate-200 p-4">
+                  <li key={site._id} className="rounded-lg bg-[#f4f7fa] p-4">
                     <h4 className="font-semibold text-slate-900">{site.nom}</h4>
                     <p className="mt-1 text-sm text-slate-600">{site.adresse}</p>
                     <p className="mt-3 text-sm text-slate-700">Secteur : {site.secteur?.libelle || "Non disponible"}{site.secteur?.actif === false && <span className="ml-2 text-slate-500">(inactif)</span>}</p>
@@ -62,6 +66,8 @@ function ClientSitesPage() {
               </ul>
             )}
           </section>
+          </div>
+          </div>
           <section aria-labelledby="secteurs-title" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <h3 id="secteurs-title" className="text-lg font-semibold text-slate-900">Secteurs actifs</h3>
             {secteurs.length === 0 ? <p className="mt-4 text-sm text-slate-600">Aucun secteur actif disponible.</p> : (
