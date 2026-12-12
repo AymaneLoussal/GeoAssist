@@ -8,6 +8,12 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "start:backend": "npm --prefix backend start",
     "build:frontend": "npm --prefix frontend run build",
-    "seed": "npm --prefix backend run seed"
+    "seed": "npm --prefix backend run seed",
+    "test:unit": "npm --prefix backend run test:unit && npm --prefix frontend run test:unit",
+    "format": "prettier --write backend/src frontend/src",
+    "format:check": "prettier --check backend/src frontend/src"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2"
   }
 }
