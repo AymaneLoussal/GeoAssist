@@ -15,8 +15,16 @@ export const findSiteByOwner = (id, clientId, session) =>
 export const updateSite = (site, session) =>
   Site.updateOne(
     { _id: site._id },
-    { $set: { nom: site.nom, adresse: site.adresse, secteur: site.secteur, localisation: site.localisation }, $inc: { __v: 1 } },
-    { session }
+    {
+      $set: {
+        nom: site.nom,
+        adresse: site.adresse,
+        secteur: site.secteur,
+        localisation: site.localisation,
+      },
+      $inc: { __v: 1 },
+    },
+    { session },
   );
 
 export const findSiteWithSecteur = (id, session) =>
@@ -26,5 +34,5 @@ export const writeSiteForIntervention = (siteId, clientId, session) =>
   Site.findOneAndUpdate(
     { _id: siteId, client: clientId },
     { $inc: { __v: 1 } },
-    { session, returnDocument: "after" }
+    { session, returnDocument: "after" },
   );

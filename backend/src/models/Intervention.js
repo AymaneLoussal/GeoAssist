@@ -1,12 +1,7 @@
 import mongoose from "mongoose";
 import geoPointSchema from "./geoPointSchema.js";
 
-export const INTERVENTION_STATUTS = [
-  "a_prendre_en_charge",
-  "affectee",
-  "en_cours",
-  "terminee",
-];
+export const INTERVENTION_STATUTS = ["a_prendre_en_charge", "affectee", "en_cours", "terminee"];
 
 const noteSchema = new mongoose.Schema({
   auteur: {
@@ -46,7 +41,7 @@ const historiqueStatutSchema = new mongoose.Schema(
       default: Date.now,
     },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const interventionSchema = new mongoose.Schema(
@@ -110,7 +105,7 @@ const interventionSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 interventionSchema.index({ localisation: "2dsphere" });
@@ -122,7 +117,7 @@ interventionSchema.index(
       technicien: { $type: "objectId" },
       statut: { $in: ["affectee", "en_cours"] },
     },
-  }
+  },
 );
 interventionSchema.index({ client: 1, createdAt: -1 });
 interventionSchema.index({ statut: 1, secteur: 1 });

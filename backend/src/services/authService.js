@@ -25,11 +25,9 @@ export const loginUser = async (email, password) => {
     throw error;
   }
 
-  const token = jwt.sign(
-    { userId: user._id.toString(), role: user.role },
-    jwtSecret,
-    { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
-  );
+  const token = jwt.sign({ userId: user._id.toString(), role: user.role }, jwtSecret, {
+    expiresIn: process.env.JWT_EXPIRES_IN || "7d",
+  });
 
   return {
     token,

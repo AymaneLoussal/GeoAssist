@@ -1,6 +1,14 @@
 import { Router } from "express";
 import { authenticate, authorizeRoles } from "../middlewares/authMiddleware.js";
-import { createIntervention, list, detail, nearby, take, status, note } from "../controllers/interventionController.js";
+import {
+  createIntervention,
+  list,
+  detail,
+  nearby,
+  take,
+  status,
+  note,
+} from "../controllers/interventionController.js";
 
 const router = Router();
 router.get("/", authenticate, authorizeRoles("client", "technicien"), list);

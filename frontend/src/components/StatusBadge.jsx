@@ -6,7 +6,13 @@ const statusColors = {
 };
 
 function StatusBadge({ status }) {
-  return <span className={`inline-block rounded-md px-3 py-1 text-xs font-semibold ${statusColors[status] || "bg-slate-100 text-slate-800"}`}>{status}</span>;
+  return (
+    <span
+      className={`inline-block rounded-md px-3 py-1 text-xs font-semibold ${statusColors[status] || "bg-slate-100 text-slate-800"}`}
+    >
+      {status}
+    </span>
+  );
 }
 
 export default StatusBadge;

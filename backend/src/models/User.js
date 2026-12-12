@@ -51,7 +51,7 @@ const userSchema = new mongoose.Schema(
         return ret;
       },
     },
-  }
+  },
 );
 
 const User = mongoose.model("User", userSchema);

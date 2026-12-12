@@ -34,7 +34,7 @@ const geoPointSchema = new mongoose.Schema(
       },
     },
   },
-  { _id: false }
+  { _id: false },
 );
 
 export default geoPointSchema;

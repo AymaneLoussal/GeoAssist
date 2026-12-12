@@ -9,8 +9,15 @@ export const sectorStatistics = (clientId, query) => {
   };
   const start = parseDate(query.debut);
   const lastDay = parseDate(query.fin);
-  if (Object.keys(query).some((key) => !["debut", "fin"].includes(key)) || start === false || lastDay === false || (start && lastDay && start > lastDay)) {
-    const error = new Error("Invalid date range"); error.statusCode = 400; throw error;
+  if (
+    Object.keys(query).some((key) => !["debut", "fin"].includes(key)) ||
+    start === false ||
+    lastDay === false ||
+    (start && lastDay && start > lastDay)
+  ) {
+    const error = new Error("Invalid date range");
+    error.statusCode = 400;
+    throw error;
   }
   const end = lastDay ? new Date(lastDay.getTime() + 86400000) : null;
   return aggregateSectorStatistics(clientId, start, end);
