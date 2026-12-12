@@ -1,5 +1,6 @@
 import { isValidCoordinates } from "../models/geoPointSchema.js";
 import { updateTechnician } from "../repositories/userRepository.js";
+import { httpError } from "../utils/httpError.js";
 
 export const setPosition = async (id, data) => {
   if (
@@ -10,18 +11,14 @@ export const setPosition = async (id, data) => {
     data.localisation.type !== "Point" ||
     !isValidCoordinates(data.localisation.coordinates)
   ) {
-    const error = new Error("Invalid position");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Invalid position");
   }
   return updateTechnician(id, { localisation: data.localisation, positionUpdatedAt: new Date() });
 };
 
 export const setAvailability = async (id, data) => {
   if (!data || Object.keys(data).length !== 1 || typeof data.disponible !== "boolean") {
-    const error = new Error("Invalid availability");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Invalid availability");
   }
   return updateTechnician(id, { disponible: data.disponible });
 };

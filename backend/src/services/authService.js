@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { findUserByEmailWithPassword } from "../repositories/userRepository.js";
+import { httpError } from "../utils/httpError.js";
 
 export const loginUser = async (email, password) => {
   const jwtSecret = process.env.JWT_SECRET;
@@ -12,17 +13,13 @@ export const loginUser = async (email, password) => {
   const user = await findUserByEmailWithPassword(normalizedEmail);
 
   if (!user) {
-    const error = new Error("Invalid credentials");
-    error.statusCode = 401;
-    throw error;
+    throw httpError(401, "Invalid credentials");
   }
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
 
   if (!isPasswordValid) {
-    const error = new Error("Invalid credentials");
-    error.statusCode = 401;
-    throw error;
+    throw httpError(401, "Invalid credentials");
   }
 
   const token = jwt.sign({ userId: user._id.toString(), role: user.role }, jwtSecret, {

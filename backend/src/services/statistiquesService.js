@@ -1,4 +1,5 @@
 import { aggregateSectorStatistics } from "../repositories/interventionRepository.js";
+import { httpError } from "../utils/httpError.js";
 
 export const sectorStatistics = (clientId, query) => {
   const parseDate = (value) => {
@@ -15,9 +16,7 @@ export const sectorStatistics = (clientId, query) => {
     lastDay === false ||
     (start && lastDay && start > lastDay)
   ) {
-    const error = new Error("Invalid date range");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Invalid date range");
   }
   const end = lastDay ? new Date(lastDay.getTime() + 86400000) : null;
   return aggregateSectorStatistics(clientId, start, end);

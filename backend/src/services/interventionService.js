@@ -14,6 +14,7 @@ import {
 } from "../repositories/interventionRepository.js";
 import { lockTechnician } from "../repositories/userRepository.js";
 import { INTERVENTION_STATUTS } from "../models/Intervention.js";
+import { httpError } from "../utils/httpError.js";
 
 export const prepareAssignment = (technician, hasActiveMission, date = new Date()) => {
   if (!technician?.disponible || !technician.localisation || hasActiveMission) return null;
@@ -36,15 +37,11 @@ export const addNote = async (id, user, data) => {
     !data.texte.trim() ||
     data.texte.trim().length > 1000
   ) {
-    const error = new Error("Invalid note");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Invalid note");
   }
   const result = await appendNote(id, user._id, user.role, data.texte.trim());
   if (!result) {
-    const error = new Error("Intervention unavailable or closed");
-    error.statusCode = 409;
-    throw error;
+    throw httpError(409, "Intervention unavailable or closed");
   }
   return result.notes[result.notes.length - 1];
 };
@@ -56,16 +53,12 @@ export const changeStatus = async (id, technicianId, data) => {
     Object.keys(data).length !== 1 ||
     !["en_cours", "terminee"].includes(data.statut)
   ) {
-    const error = new Error("Invalid status data");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Invalid status data");
   }
   const previous = previousStatusFor(data.statut);
   const result = await transitionIntervention(id, technicianId, previous, data.statut, new Date());
   if (!result) {
-    const error = new Error("Invalid transition or intervention unavailable");
-    error.statusCode = 409;
-    throw error;
+    throw httpError(409, "Invalid transition or intervention unavailable");
   }
   return result;
 };
@@ -80,15 +73,9 @@ export const takeIntervention = async (id, technicianId, data) => {
     data.rayon < 0.1 ||
     data.rayon > 50
   ) {
-    const error = new Error("Invalid assignment data");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Invalid assignment data");
   }
-  const conflict = () => {
-    const error = new Error("Intervention unavailable or outside radius");
-    error.statusCode = 409;
-    return error;
-  };
+  const conflict = () => httpError(409, "Intervention unavailable or outside radius");
   const session = await mongoose.startSession();
   try {
     let result;
@@ -136,14 +123,10 @@ export const searchNearby = async (user, query) => {
     radius < 0.1 ||
     radius > 50
   ) {
-    const error = new Error("Invalid radius");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Invalid radius");
   }
   if (!user.disponible || !user.localisation || (await technicianHasActiveMission(user._id))) {
-    const error = new Error("Technician must be available, located and without an active mission");
-    error.statusCode = 409;
-    throw error;
+    throw httpError(409, "Technician must be available, located and without an active mission");
   }
   return findNearbyInterventions(
     { type: "Point", coordinates: user.localisation.coordinates },
@@ -158,9 +141,7 @@ export const listInterventions = async (user, query) => {
     (query.secteur &&
       (typeof query.secteur !== "string" || !mongoose.isValidObjectId(query.secteur)))
   ) {
-    const error = new Error("Invalid intervention filters");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Invalid intervention filters");
   }
   const filter = user.role === "client" ? { client: user._id } : { technicien: user._id };
   if (query.statut) filter.statut = query.statut;
@@ -170,17 +151,13 @@ export const listInterventions = async (user, query) => {
 
 export const getIntervention = async (user, id) => {
   if (!mongoose.isValidObjectId(id)) {
-    const error = new Error("Invalid intervention id");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Invalid intervention id");
   }
   const filter =
     user.role === "client" ? { _id: id, client: user._id } : { _id: id, technicien: user._id };
   const intervention = await findIntervention(filter);
   if (!intervention) {
-    const error = new Error("Intervention not found");
-    error.statusCode = 404;
-    throw error;
+    throw httpError(404, "Intervention not found");
   }
   return intervention;
 };
@@ -200,9 +177,7 @@ export const reportBreakdown = async (data, clientId) => {
     typeof data.site !== "string" ||
     !mongoose.isValidObjectId(data.site)
   ) {
-    const error = new Error("Invalid intervention data");
-    error.statusCode = 400;
-    throw error;
+    throw httpError(400, "Invalid intervention data");
   }
   const session = await mongoose.startSession();
   try {
@@ -210,15 +185,11 @@ export const reportBreakdown = async (data, clientId) => {
     await session.withTransaction(async () => {
       const site = await lockSiteForIntervention(data.site, clientId, session);
       if (!site) {
-        const error = new Error("Site not found");
-        error.statusCode = 404;
-        throw error;
+        throw httpError(404, "Site not found");
       }
       const secteur = await findSecteurById(site.secteur, session);
       if (!secteur || !secteur.actif) {
-        const error = new Error("Site sector is inactive or unavailable");
-        error.statusCode = 400;
-        throw error;
+        throw httpError(400, "Site sector is inactive or unavailable");
       }
       const date = new Date();
       intervention = await createIntervention(

@@ -1,7 +1,7 @@
+import { httpError } from "../utils/httpError.js";
+
 export const notFound = (req, res, next) => {
-  const error = new Error(`Route not found - ${req.originalUrl}`);
-  error.statusCode = 404;
-  next(error);
+  next(httpError(404, `Route not found - ${req.originalUrl}`));
 };
 
 export const errorHandler = (err, req, res, next) => {
