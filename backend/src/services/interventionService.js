@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { lockSiteForIntervention } from "./interventionSiteService.js";
+import { lockSiteForIntervention } from "../repositories/siteRepository.js";
 import { findSecteurById } from "../repositories/secteurRepository.js";
 import {
   createIntervention,

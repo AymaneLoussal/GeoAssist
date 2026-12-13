@@ -5,7 +5,7 @@ import User from "./models/User.js";
 import Secteur from "./models/Secteur.js";
 import Site from "./models/Site.js";
 import Intervention from "./models/Intervention.js";
-import { lockSiteForIntervention } from "./services/interventionSiteService.js";
+import { lockSiteForIntervention } from "./repositories/siteRepository.js";
 import { findSecteurById } from "./repositories/secteurRepository.js";
 import {
   createIntervention,

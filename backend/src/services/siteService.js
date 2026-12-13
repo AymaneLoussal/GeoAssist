@@ -99,7 +99,6 @@ export const updateClientSite = async (id, data, clientId) => {
       }
       site.set(data);
       await site.validate();
-      // Every update writes the site, even when submitted values are unchanged.
       await updateSite(site, session);
       result = await findSiteWithSecteur(site._id, session);
       result.hasInterventions = Boolean(await interventionExistsForSite(site._id, session));
