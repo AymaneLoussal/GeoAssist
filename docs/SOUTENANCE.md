@@ -1,36 +1,55 @@
-# GeoAssist — préparation de la soutenance
+# GeoAssist — déroulé de la soutenance
 
-Le brief prévoit 45 minutes : démonstration 10 min, analyse du code 10 min, mise en situation 20 min et questions 5 min.
+Durée prévue : 45 minutes. Démonstration 10 min, analyse du code 10 min, mise en situation 20 min, questions 5 min.
+
+Les scénarios de mise en situation, la correspondance entre user stories et code, et les questions probables sont dans [PREPARATION-SOUTENANCE.md](PREPARATION-SOUTENANCE.md).
+
+## Avant la soutenance
+
+1. Démarrer MongoDB en replica set, puis le backend et le frontend (voir le [README](../README.md)).
+2. Remettre les données de démonstration à zéro. Cette commande supprime définitivement les modifications faites pendant les essais :
+
+   ```sh
+   npm run seed:reset
+   npm run seed:reset -- --confirm
+   npm run seed
+   ```
+
+3. Lancer `npm --prefix backend test` et `npm --prefix frontend run test:e2e` pour vérifier l'environnement.
+4. Ouvrir les deux diagrammes UML de `docs/uml/` dans draw.io.
+5. Préparer les liens externes :
+   - Maquettes Figma : *à compléter*.
+   - Tableau Jira : *à compléter*. Vérifier vous-même au moins une règle d'automatisation et son historique d'exécution.
 
 ## Démonstration — 10 min
 
-1. Démarrer MongoDB en replica set et les deux applications selon le README. Utiliser une base de démonstration distincte et exécuter le seed si elle est vide.
-2. Se connecter comme client, créer un site sur la carte, puis signaler une panne. Afficher les filtres et le détail.
-3. Se connecter comme technicien. Une mission démo peut déjà être active : la démarrer et la terminer avant de chercher une nouvelle demande. Déclarer sa disponibilité, enregistrer une position et rechercher à proximité.
-4. Prendre en charge la panne, la démarrer, ajouter une observation puis la terminer.
-5. Revenir au client, afficher le journal des quatre statuts et les indicateurs par secteur.
-
-Le seed conserve les données existantes ; ne pas le relancer dans l'espoir de réinitialiser une démonstration modifiée. Préparer une base de démonstration dédiée pour un scénario reproductible.
+1. **Client** (`client1@geoassist.test` / `Client123!`)
+   - Mes sites : la carte, le site « Démo - Sud 1 » marqué inactif, la création d'un site par clic sur la carte.
+   - Signaler une panne : seuls les sites des secteurs actifs sont proposés. Le backend refuse aussi un site d'un secteur inactif.
+   - Mes signalements : filtres par statut et par secteur, détail, journal.
+   - Tableau de bord : Safi Centre affiche une moyenne de 60,0 min (30 et 90 min) ; Safi Sud apparaît avec « (inactif) ».
+2. **Technicien** (`tech1@geoassist.test` / `Tech123!`) : il est déjà disponible et positionné, sans mission.
+   - Rechercher avec un rayon de 1 km, puis de 5 km : la liste s'arrête à 5 résultats triés par distance, et le cercle suit le rayon.
+   - Prendre en charge une intervention, la démarrer, ajouter une observation, la terminer.
+3. **Retour client** : le journal montre les quatre statuts avec leur auteur et la statistique est mise à jour.
 
 ## Analyse du code — 10 min
 
-- Suivre une requête de la route au contrôleur, au service, au repository et au modèle.
-- Expliquer le verrou partagé sur le site lors de la création d'une intervention et d'une modification concurrente.
-- Montrer `$geoNear`, les coordonnées `[longitude, latitude]`, l'index `2dsphere` et la conversion des distances.
-- Montrer le verrou transactionnel du technicien, le contrôle de distance, l'index d'unicité partiel et l'historique écrit avec chaque statut.
-- Expliquer `$match`, `$group`, `$avg` et `$project` dans les statistiques.
+| Point à montrer | Fichier |
+|---|---|
+| Parcours d'une requête | `backend/src/routes/interventionRoutes.js`, puis `controllers/interventionController.js`, `services/interventionService.js`, `repositories/interventionRepository.js`, `models/Intervention.js` |
+| JWT et rôles | `backend/src/middlewares/authMiddleware.js`, `services/authService.js` |
+| Recherche de proximité | `findNearbyInterventions` : `$geoNear`, `[longitude, latitude]`, index `2dsphere`, km convertis en mètres, `$limit: 5` |
+| Prise en charge | `takeIntervention` : transaction, `lockTechnician`, `prepareAssignment`, contrôle de distance avec `findAvailableInterventionWithinRadius`, index unique partiel |
+| Cohérence site / signalement | [backend/INTERVENTION_SITE_CONSISTENCY.md](../backend/INTERVENTION_SITE_CONSISTENCY.md) |
+| Statistiques | `aggregateSectorStatistics` et `aggregateGlobalStatistics` : `$match`, `$group`, `$avg`, `$lookup`, `$project` |
+| Erreurs | `utils/httpError.js`, `middlewares/errorMiddleware.js` |
+| Frontend | `pages/TechnicianDashboardPage.jsx` et `components/technician/` |
 
 ## Mise en situation — 20 min
 
-Essayer un autre compte client, un rayon trop petit ou invalide, un technicien indisponible, une position GPS refusée, deux prises en charge simultanées, une clôture avant démarrage et une note après clôture. Les tests automatisés correspondants utilisent des bases isolées.
+Voir [PREPARATION-SOUTENANCE.md](PREPARATION-SOUTENANCE.md). Garder une branche de travail séparée pour les modifications demandées en direct.
 
 ## Questions — 5 min
 
-Être prêt à expliquer JWT et bcrypt, les droits de propriété, les transactions et retries MongoDB, les index, les coordonnées GeoJSON, le calcul de distance, les limites du MVP et les choix de tests.
-
-## Points à vérifier avant livraison
-
-- Obtenir le lien Figma et comparer les écrans demandés au brief ; le lien n'était pas disponible lors de la préparation.
-- Vérifier dans Jira au moins une règle d'automatisation et son exécution ; les outils disponibles n'ont pas exposé la configuration des règles.
-- Ouvrir visuellement les deux diagrammes UML et vérifier la modification locale du diagramme de cas d'utilisation avant de la partager.
-- Rejouer la démonstration avec les données et l'environnement qui seront utilisés le jour de la soutenance.
+Réponses courtes dans [PREPARATION-SOUTENANCE.md](PREPARATION-SOUTENANCE.md#questions-probables).
