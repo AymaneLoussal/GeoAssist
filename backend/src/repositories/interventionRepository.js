@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Intervention from "../models/Intervention.js";
 
 export const findSitesWithInterventions = (siteIds) =>
@@ -29,10 +30,27 @@ export const findIntervention = (filter) =>
 export const technicianHasActiveMission = (technicien, session = null) =>
   Intervention.exists({ technicien, statut: { $in: ["affectee", "en_cours"] } }).session(session);
 
-export const findAvailableIntervention = (id, session) =>
-  Intervention.findOne({ _id: id, statut: "a_prendre_en_charge", technicien: null }).session(
-    session,
-  );
+// Same $geoNear distance as the nearby search, limited to one available intervention
+export const findAvailableInterventionWithinRadius = async (id, position, radiusKm, session) => {
+  const [intervention] = await Intervention.aggregate([
+    {
+      $geoNear: {
+        near: position,
+        key: "localisation",
+        distanceField: "distanceMeters",
+        maxDistance: radiusKm * 1000,
+        spherical: true,
+        query: {
+          _id: new mongoose.Types.ObjectId(id),
+          statut: "a_prendre_en_charge",
+          technicien: null,
+        },
+      },
+    },
+  ]).session(session);
+  return intervention || null;
+};
+
 export const assignIntervention = (id, assignment, session) =>
   Intervention.findOneAndUpdate(
     { _id: id, statut: "a_prendre_en_charge", technicien: null },

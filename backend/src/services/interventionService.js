@@ -7,7 +7,7 @@ import {
   findIntervention,
   technicianHasActiveMission,
   findNearbyInterventions,
-  findAvailableIntervention,
+  findAvailableInterventionWithinRadius,
   assignIntervention,
   transitionIntervention,
   appendNote,
@@ -107,21 +107,13 @@ export const takeIntervention = async (id, technicianId, data) => {
         await technicianHasActiveMission(technicianId, session),
       );
       if (!assignment) throw conflict();
-      const intervention = await findAvailableIntervention(id, session);
+      const intervention = await findAvailableInterventionWithinRadius(
+        id,
+        technician.localisation,
+        data.rayon,
+        session,
+      );
       if (!intervention) throw conflict();
-      const [lon1, lat1] = technician.localisation.coordinates.map(
-        (value) => (value * Math.PI) / 180,
-      );
-      const [lon2, lat2] = intervention.localisation.coordinates.map(
-        (value) => (value * Math.PI) / 180,
-      );
-      const a = Math.min(
-        1,
-        Math.sin((lat2 - lat1) / 2) ** 2 +
-          Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2) ** 2,
-      );
-      const distance = 6371.0088 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      if (distance > data.rayon) throw conflict();
       result = await assignIntervention(id, assignment, session);
       if (!result) throw conflict();
     });

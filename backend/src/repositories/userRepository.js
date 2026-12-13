@@ -8,6 +8,8 @@ export const updateTechnician = (id, data) =>
     { $set: data },
     { returnDocument: "after", runValidators: true },
   );
+// Writes the technician inside the transaction so two concurrent assignments
+// by the same technician conflict and MongoDB retries one of them
 export const lockTechnician = (id, session) =>
   User.findOneAndUpdate(
     { _id: id, role: "technicien" },
