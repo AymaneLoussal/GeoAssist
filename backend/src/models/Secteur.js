@@ -25,7 +25,7 @@ const secteurSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 const Secteur = mongoose.model("Secteur", secteurSchema);

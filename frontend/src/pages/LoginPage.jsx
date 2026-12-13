@@ -84,124 +84,118 @@ function LoginPage() {
       <aside className="flex flex-col bg-[#102b3f] px-6 py-8 text-white sm:px-10 lg:min-h-screen lg:px-14 lg:py-14">
         <p className="text-2xl font-semibold lg:text-3xl">GeoAssist</p>
         <div className="py-12 lg:my-auto lg:py-0">
-          <p className="text-4xl font-semibold leading-tight sm:text-5xl">La maintenance,<br />au bon endroit.</p>
+          <p className="text-4xl font-semibold leading-tight sm:text-5xl">
+            La maintenance,
+            <br />
+            au bon endroit.
+          </p>
           <p className="mt-6 text-lg sm:text-2xl">Localisez. Intervenez. Suivez.</p>
         </div>
         <p className="text-sm">Plateforme de maintenance de proximité</p>
       </aside>
       <div className="flex items-center justify-center px-4 py-10 sm:px-8">
-      <section className="w-full max-w-[530px] rounded-xl bg-white p-6 sm:p-12 lg:min-h-[540px]">
-        <header className="mb-6">
-          <h1 className="text-3xl font-semibold text-[#172536] sm:text-[34px]">
-            Bienvenue
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Connectez-vous à votre espace sécurisé.
-          </p>
-        </header>
+        <section className="w-full max-w-[530px] rounded-xl bg-white p-6 sm:p-12 lg:min-h-[540px]">
+          <header className="mb-6">
+            <h1 className="text-3xl font-semibold text-[#172536] sm:text-[34px]">Bienvenue</h1>
+            <p className="mt-1 text-sm text-slate-600">Connectez-vous à votre espace sécurisé.</p>
+          </header>
 
-        {submitError && (
-          <div
-            role="alert"
-            aria-live="assertive"
-            className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {submitError}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} noValidate className="space-y-5">
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-slate-800"
+          {submitError && (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
             >
-              Adresse e-mail
-            </label>
-            <input
-              ref={emailInputRef}
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="none"
-              enterKeyHint="next"
-              required
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-                if (fieldErrors.email) {
-                  setFieldErrors((prev) => ({ ...prev, email: "" }));
-                }
-              }}
-              aria-invalid={Boolean(fieldErrors.email)}
-              aria-describedby={fieldErrors.email ? "email-error" : undefined}
-              placeholder="nom@entreprise.ma"
-              className="mt-1.5 block w-full min-h-12 rounded-lg border border-transparent bg-[#f4f7fa] px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#087f78] focus:outline-2 focus:outline-[#087f78]"
-            />
-            {fieldErrors.email && (
-              <p id="email-error" className="mt-1.5 text-sm text-red-600">
-                {fieldErrors.email}
-              </p>
-            )}
-          </div>
+              {submitError}
+            </div>
+          )}
 
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-slate-800"
-            >
-              Mot de passe
-            </label>
-            <div className="relative mt-1.5">
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-slate-800">
+                Adresse e-mail
+              </label>
               <input
-                ref={passwordInputRef}
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                enterKeyHint="done"
+                ref={emailInputRef}
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="username"
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="none"
+                enterKeyHint="next"
                 required
-                value={password}
+                value={email}
                 onChange={(event) => {
-                  setPassword(event.target.value);
-                  if (fieldErrors.password) {
-                    setFieldErrors((prev) => ({ ...prev, password: "" }));
+                  setEmail(event.target.value);
+                  if (fieldErrors.email) {
+                    setFieldErrors((prev) => ({ ...prev, email: "" }));
                   }
                 }}
-                aria-invalid={Boolean(fieldErrors.password)}
-                aria-describedby={fieldErrors.password ? "password-error" : undefined}
-                placeholder="Votre mot de passe"
-                className="block w-full min-h-12 rounded-lg border border-transparent bg-[#f4f7fa] py-2.5 pl-3.5 pr-20 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#087f78] focus:outline-2 focus:outline-[#087f78]"
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? "email-error" : undefined}
+                placeholder="nom@entreprise.ma"
+                className="mt-1.5 block w-full min-h-12 rounded-lg border border-transparent bg-[#f4f7fa] px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#087f78] focus:outline-2 focus:outline-[#087f78]"
               />
-              <button
-                type="button"
-                aria-pressed={showPassword}
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute inset-y-0 right-2 my-auto h-9 rounded-md px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              >
-                {showPassword ? "Masquer" : "Afficher"}
-              </button>
+              {fieldErrors.email && (
+                <p id="email-error" className="mt-1.5 text-sm text-red-600">
+                  {fieldErrors.email}
+                </p>
+              )}
             </div>
-            {fieldErrors.password && (
-              <p id="password-error" className="mt-1.5 text-sm text-red-600">
-                {fieldErrors.password}
-              </p>
-            )}
-          </div>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="min-h-12 w-full rounded-lg bg-[#087f78] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#066a64] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78] disabled:cursor-not-allowed disabled:opacity-50 sm:w-[180px]"
-          >
-            {submitting ? "Connexion..." : "Se connecter"}
-          </button>
-        </form>
-        <p className="mt-8 text-xs text-slate-500">Accès réservé aux comptes existants.</p>
-      </section>
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-slate-800">
+                Mot de passe
+              </label>
+              <div className="relative mt-1.5">
+                <input
+                  ref={passwordInputRef}
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  enterKeyHint="done"
+                  required
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    if (fieldErrors.password) {
+                      setFieldErrors((prev) => ({ ...prev, password: "" }));
+                    }
+                  }}
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? "password-error" : undefined}
+                  placeholder="Votre mot de passe"
+                  className="block w-full min-h-12 rounded-lg border border-transparent bg-[#f4f7fa] py-2.5 pl-3.5 pr-20 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#087f78] focus:outline-2 focus:outline-[#087f78]"
+                />
+                <button
+                  type="button"
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-2 my-auto h-9 rounded-md px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                >
+                  {showPassword ? "Masquer" : "Afficher"}
+                </button>
+              </div>
+              {fieldErrors.password && (
+                <p id="password-error" className="mt-1.5 text-sm text-red-600">
+                  {fieldErrors.password}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="min-h-12 w-full rounded-lg bg-[#087f78] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#066a64] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#087f78] disabled:cursor-not-allowed disabled:opacity-50 sm:w-[180px]"
+            >
+              {submitting ? "Connexion..." : "Se connecter"}
+            </button>
+          </form>
+          <p className="mt-8 text-xs text-slate-500">Accès réservé aux comptes existants.</p>
+        </section>
       </div>
     </main>
   );

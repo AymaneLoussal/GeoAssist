@@ -9,6 +9,11 @@
 - Do not introduce Docker or rewrite working code without a clear reason.
 - Never commit secrets or environment credentials.
 
+## Demo data
+
+- Demo records are defined in `backend/src/demoData.js` with fixed `_id` values; keep `seed.js`, `seedReset.js` and the seed tests in sync with it.
+- Never run `npm run seed:reset -- --confirm` against a database without the user's explicit agreement: it permanently deletes the demo records.
+
 ## Git and Jira workflow
 
 - Use GitHub Flow. For each Jira task or subtask, read its description and acceptance criteria, check Git status and inspect the existing implementation.

@@ -1,9 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import {
-  clearStoredToken,
-  getStoredToken,
-  setStoredToken,
-} from "../api/client.js";
+import { clearStoredToken, getStoredToken, setStoredToken } from "../api/client.js";
 import { fetchCurrentUser, loginRequest } from "../services/authService.js";
 
 const AuthContext = createContext(null);

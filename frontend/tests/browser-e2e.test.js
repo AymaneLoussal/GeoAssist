@@ -72,7 +72,7 @@ test("client report through technician completion and client statistics", async 
     await page.getByRole("link", { name: "Mes signalements" }).click(); await page.getByRole("button", { name: "Panne E2E" }).click();
     await page.getByText("Réparation effectuée", { exact: false }).waitFor();
     const history = page.getByRole("heading", { name: "Historique" }).locator("..");
-    for (const status of ["a_prendre_en_charge", "affectee", "en_cours", "terminee"]) await history.getByText(status, { exact: false }).waitFor();
+    for (const status of ["À prendre en charge", "Affectée", "En cours", "Terminée"]) await history.getByText(status, { exact: true }).waitFor();
     const saved = await Intervention.findOne({ titre: "Panne E2E" }); assert.equal(saved.statut, "terminee"); assert.equal(saved.notes.length, 1);
   } finally {
     if (browser) await browser.close(); if (vite) await vite.close(); if (api) await new Promise((resolve) => api.close(resolve));

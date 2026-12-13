@@ -34,7 +34,7 @@ const siteSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 siteSchema.index({ client: 1 });

@@ -60,11 +60,22 @@ function App() {
             path="/client/signalement"
             element={
               <ProtectedRoute allowedRoles={["client"]}>
-                <ClientLayout><ReportBreakdownPage /></ClientLayout>
+                <ClientLayout>
+                  <ReportBreakdownPage />
+                </ClientLayout>
               </ProtectedRoute>
             }
           />
-          <Route path="/client/interventions" element={<ProtectedRoute allowedRoles={["client"]}><ClientLayout><ClientInterventionsPage /></ClientLayout></ProtectedRoute>} />
+          <Route
+            path="/client/interventions"
+            element={
+              <ProtectedRoute allowedRoles={["client"]}>
+                <ClientLayout>
+                  <ClientInterventionsPage />
+                </ClientLayout>
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/technicien"
             element={

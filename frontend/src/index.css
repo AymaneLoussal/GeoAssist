@@ -11,8 +11,15 @@ body {
   color: #172536;
 }
 
-button, a, input, select, textarea {
-  transition: background-color 150ms, border-color 150ms, color 150ms;
+button,
+a,
+input,
+select,
+textarea {
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
 }
 
 :focus-visible {

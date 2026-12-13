@@ -18,6 +18,10 @@ export const isValidCoordinates = (coordinates) => {
   return longitude >= -180 && longitude <= 180 && latitude >= -90 && latitude <= 90;
 };
 
+// Checks type and coordinates only: extra keys are not rejected here
+export const isGeoJsonPoint = (value) =>
+  value?.type === "Point" && isValidCoordinates(value.coordinates);
+
 const geoPointSchema = new mongoose.Schema(
   {
     type: {
@@ -34,7 +38,7 @@ const geoPointSchema = new mongoose.Schema(
       },
     },
   },
-  { _id: false }
+  { _id: false },
 );
 
 export default geoPointSchema;
