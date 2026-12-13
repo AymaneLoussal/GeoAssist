@@ -5,8 +5,9 @@ import { fetchSites } from "../services/siteService.js";
 import InterventionNotes from "../components/InterventionNotes.jsx";
 import InterventionHistory from "../components/InterventionHistory.jsx";
 import StatusBadge from "../components/StatusBadge.jsx";
+import { STATUS_LABELS } from "../constants.js";
 
-const statuses = ["a_prendre_en_charge", "affectee", "en_cours", "terminee"];
+const statuses = Object.keys(STATUS_LABELS);
 
 function ClientInterventionsPage() {
   const [items, setItems] = useState([]);
@@ -92,7 +93,7 @@ function ClientInterventionsPage() {
             <option value="">Tous</option>
             {statuses.map((item) => (
               <option key={item} value={item}>
-                {item}
+                {STATUS_LABELS[item]}
               </option>
             ))}
           </select>
@@ -189,7 +190,7 @@ function ClientInterventionsPage() {
           <p>
             Site : {detail.site?.nom} — {detail.site?.adresse}
           </p>
-          <p>Statut : {detail.statut}</p>
+          <p>Statut : {STATUS_LABELS[detail.statut]}</p>
           <div className="grid gap-6 lg:grid-cols-2">
             <InterventionHistory entries={detail.historiqueStatuts} />
             <InterventionNotes intervention={detail} onUpdated={() => showDetail(detail._id)} />

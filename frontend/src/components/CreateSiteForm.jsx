@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MapContainer, TileLayer, CircleMarker, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { createSite, updateSite } from "../services/siteService.js";
+import { primaryButtonClass } from "../constants.js";
 
 function MapSelection({ position, onSelect, disabled }) {
   useMapEvents({
@@ -146,11 +147,7 @@ function CreateSiteForm({ secteurs, onCreated, site, onCancel }) {
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-        >
+        <button type="submit" disabled={submitting} className={primaryButtonClass}>
           {submitting ? "Enregistrement..." : site ? "Enregistrer" : "Créer le site"}
         </button>
         {site && (

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchSites } from "../services/siteService.js";
 import { reportBreakdown } from "../services/interventionService.js";
+import { primaryButtonClass } from "../constants.js";
 
 function ReportBreakdownPage() {
   const [sites, setSites] = useState([]);
@@ -128,11 +129,7 @@ function ReportBreakdownPage() {
               required
             />
           </label>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-          >
+          <button type="submit" disabled={submitting} className={primaryButtonClass}>
             {submitting ? "Envoi..." : "Envoyer le signalement"}
           </button>
         </form>
