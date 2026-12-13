@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { fetchSectorStatistics } from "../services/statistiquesService.js";
-import { fetchInterventions } from "../services/interventionService.js";
-import { resolutionAverage } from "../services/resolutionAverage.js";
+
+const emptyOverall = { total: 0, terminees: 0, moyenneMinutes: null };
 
 function ClientDashboardPage() {
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [statistics, setStatistics] = useState([]);
-  const [average, setAverage] = useState(null);
+  const [overall, setOverall] = useState(emptyOverall);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const load = async (event) => {
@@ -18,12 +18,9 @@ function ClientDashboardPage() {
     if (start) filters.debut = start;
     if (end) filters.fin = end;
     try {
-      const [sectors, interventions] = await Promise.all([
-        fetchSectorStatistics(filters),
-        fetchInterventions({}),
-      ]);
-      setStatistics(sectors);
-      setAverage(resolutionAverage(interventions, start, end));
+      const data = await fetchSectorStatistics(filters);
+      setStatistics(data.secteurs);
+      setOverall(data.global);
     } catch {
       setError("Impossible de charger les indicateurs. Vérifiez la période.");
     } finally {
@@ -33,8 +30,8 @@ function ClientDashboardPage() {
   useEffect(() => {
     load();
   }, []);
-  const total = statistics.reduce((sum, item) => sum + item.total, 0);
-  const completed = statistics.reduce((sum, item) => sum + item.terminees, 0);
+  const averageText =
+    overall.moyenneMinutes === null ? "Non disponible" : `${overall.moyenneMinutes.toFixed(1)} min`;
   return (
     <section className="space-y-6">
       <div>
@@ -77,9 +74,9 @@ function ClientDashboardPage() {
           <>
             <div className="grid gap-4 sm:grid-cols-3">
               {[
-                ["Total interventions", total],
-                ["Terminées", completed],
-                ["Délai moyen", average === null ? "Non disponible" : `${average.toFixed(1)} min`],
+                ["Total interventions", overall.total],
+                ["Terminées", overall.terminees],
+                ["Délai moyen", averageText],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl bg-white p-5">
                   <p className="text-sm text-slate-500">{label}</p>
@@ -105,7 +102,9 @@ function ClientDashboardPage() {
                       <div className="h-3 overflow-hidden rounded bg-slate-100">
                         <div
                           className="h-full rounded bg-blue-600"
-                          style={{ width: `${total ? (item.total / total) * 100 : 0}%` }}
+                          style={{
+                            width: `${overall.total ? (item.total / overall.total) * 100 : 0}%`,
+                          }}
                         />
                       </div>
                       <span className="text-sm text-slate-600">

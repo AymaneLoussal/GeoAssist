@@ -108,28 +108,42 @@ export const findNearbyInterventions = (position, radiusKm) =>
     },
   ]);
 
-export const aggregateSectorStatistics = (client, start, end) => {
+// Interventions of one client, reported during the period [start, end)
+const buildPeriodFilter = (client, start, end) => {
   const filter = { client };
   if (start || end)
     filter.createdAt = { ...(start ? { $gte: start } : {}), ...(end ? { $lt: end } : {}) };
-  return Intervention.aggregate([
-    { $match: filter },
-    {
-      $group: {
-        _id: "$secteur",
-        total: { $sum: 1 },
-        terminees: { $sum: { $cond: [{ $eq: ["$statut", "terminee"] }, 1, 0] } },
-        moyenneMinutes: {
-          $avg: {
-            $cond: [
-              { $and: [{ $eq: ["$statut", "terminee"] }, { $ne: ["$closedAt", null] }] },
-              { $divide: [{ $subtract: ["$closedAt", "$createdAt"] }, 60000] },
-              null,
-            ],
-          },
-        },
-      },
+  return filter;
+};
+
+// Used by both statistics pipelines; $avg ignores the null of unfinished interventions
+const statisticsFields = {
+  total: { $sum: 1 },
+  terminees: { $sum: { $cond: [{ $eq: ["$statut", "terminee"] }, 1, 0] } },
+  moyenneMinutes: {
+    $avg: {
+      $cond: [
+        { $and: [{ $eq: ["$statut", "terminee"] }, { $ne: ["$closedAt", null] }] },
+        { $divide: [{ $subtract: ["$closedAt", "$createdAt"] }, 60000] },
+        null,
+      ],
     },
+  },
+};
+
+export const aggregateGlobalStatistics = async (client, start, end) => {
+  const [result] = await Intervention.aggregate([
+    { $match: buildPeriodFilter(client, start, end) },
+    { $group: { _id: null, ...statisticsFields } },
+    { $project: { _id: 0, total: 1, terminees: 1, moyenneMinutes: 1 } },
+  ]);
+  return result || { total: 0, terminees: 0, moyenneMinutes: null };
+};
+
+export const aggregateSectorStatistics = (client, start, end) => {
+  return Intervention.aggregate([
+    { $match: buildPeriodFilter(client, start, end) },
+    { $group: { _id: "$secteur", ...statisticsFields } },
     { $lookup: { from: "secteurs", localField: "_id", foreignField: "_id", as: "secteur" } },
     { $unwind: "$secteur" },
     {

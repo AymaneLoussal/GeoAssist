@@ -1,4 +1,7 @@
-import { aggregateSectorStatistics } from "../repositories/interventionRepository.js";
+import {
+  aggregateSectorStatistics,
+  aggregateGlobalStatistics,
+} from "../repositories/interventionRepository.js";
 import { httpError } from "../utils/httpError.js";
 import { hasOnlyKeys } from "../utils/validation.js";
 
@@ -13,7 +16,7 @@ export const parseDay = (value) => {
   return date;
 };
 
-export const sectorStatistics = (clientId, query) => {
+export const sectorStatistics = async (clientId, query) => {
   if (!hasOnlyKeys(query, ["debut", "fin"])) {
     throw httpError(400, "Invalid date range");
   }
@@ -26,5 +29,9 @@ export const sectorStatistics = (clientId, query) => {
     throw httpError(400, "Invalid date range");
   }
   const end = lastDay ? new Date(lastDay.getTime() + ONE_DAY_MS) : null;
-  return aggregateSectorStatistics(clientId, start, end);
+  const [secteurs, global] = await Promise.all([
+    aggregateSectorStatistics(clientId, start, end),
+    aggregateGlobalStatistics(clientId, start, end),
+  ]);
+  return { secteurs, global };
 };

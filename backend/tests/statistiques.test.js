@@ -27,11 +27,23 @@ test("sector statistics isolate clients and average only closed interventions", 
     assert.equal((await get(tech)).status, 403);
     assert.equal((await get(client, "?debut=invalid")).status, 400);
     assert.equal((await get(client, "?debut=2026-02-01&fin=2026-01-01")).status, 400);
-    const results = await (await get(client, "?debut=2026-01-01&fin=2026-01-01")).json();
+    const { secteurs: results, global } = await (await get(client, "?debut=2026-01-01&fin=2026-01-01")).json();
     const old = results.find((item) => item.secteur.libelle === "Ancien");
     assert.equal(old.secteur.actif, false); assert.equal(old.total, 3); assert.equal(old.terminees, 2); assert.equal(old.moyenneMinutes, 60);
     assert.equal(results.find((item) => item.secteur.libelle === "Ouvert").moyenneMinutes, null);
-    assert.equal((await (await get(client, "?debut=2026-01-02")).json()).length, 0);
+    assert.deepEqual(global, { total: 4, terminees: 2, moyenneMinutes: 60 });
+    assert.deepEqual(await (await get(client, "?debut=2026-01-02")).json(), { secteurs: [], global: { total: 0, terminees: 0, moyenneMinutes: null } });
+
+    const weighted = await User.create({ nom: "Client pondéré", email: "three@example.test", password: "unused", role: "client" });
+    const closedWithoutDate = { ...make(weighted, sector, "terminee", null) };
+    await Intervention.collection.insertMany([
+      ...Array.from({ length: 2 }, () => make(weighted, sector, "terminee", 30)),
+      ...Array.from({ length: 8 }, () => make(weighted, openSector, "terminee", 90)),
+      closedWithoutDate,
+      make(weighted, sector, "en_cours", 10),
+    ]);
+    const weightedGlobal = (await (await get(weighted, "?debut=2026-01-01&fin=2026-01-01")).json()).global;
+    assert.deepEqual(weightedGlobal, { total: 12, terminees: 11, moyenneMinutes: 78 });
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     if (mongoose.connection.readyState === 1) await mongoose.connection.dropDatabase();

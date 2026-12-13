@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test:unit": "node --test tests/resolution-average.test.js",
     "test:auth": "node --test tests/browser-auth.test.js",
     "test:sites": "node --test tests/browser-sites.test.js",
     "test:e2e": "node --test tests/browser-e2e.test.js",
