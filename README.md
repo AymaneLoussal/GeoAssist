@@ -2,8 +2,6 @@
 
 GeoAssist est une application MERN (React, Express, MongoDB) de signalement de pannes et d'affectation de techniciens à proximité. Le client gère ses sites et signale des pannes ; le technicien enregistre sa position, recherche les interventions proches et suit ses missions.
 
-Préparation de la soutenance : [docs/SOUTENANCE.md](docs/SOUTENANCE.md) et [docs/PREPARATION-SOUTENANCE.md](docs/PREPARATION-SOUTENANCE.md).
-
 ## Prérequis
 
 - Node.js 20 ou plus récent et npm.
