@@ -7,7 +7,7 @@ import User from "../src/models/User.js";
 import Secteur from "../src/models/Secteur.js";
 import Site from "../src/models/Site.js";
 import Intervention from "../src/models/Intervention.js";
-import { lockSiteForIntervention } from "../src/services/interventionSiteService.js";
+import { lockSiteForIntervention } from "../src/repositories/siteRepository.js";
 
 test("clients see the requested sectors and only their own sites", async () => {
   assert.ok(process.env.TEST_MONGODB_URI, "Set TEST_MONGODB_URI to a MongoDB replica set URI");

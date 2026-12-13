@@ -25,7 +25,7 @@ for (const width of [1440, 1024, 768, 390]) {
     let data = [];
     if (path.endsWith("/auth/me")) data = { user: { nom: "Compte test", email: "test@example.test", role, disponible: true, localisation: location } };
     else if (path.endsWith("/sites")) data = [site];
-    else if (path.endsWith("/statistiques/secteurs")) data = [{ secteur: sector, total: 12, terminees: 9, moyenneMinutes: 45 }];
+    else if (path.endsWith("/statistiques/secteurs")) data = { secteurs: [{ secteur: sector, total: 12, terminees: 9, moyenneMinutes: 45 }], global: { total: 12, terminees: 9, moyenneMinutes: 45 } };
     else if (path.endsWith("/secteurs")) data = [sector];
     else if (path.endsWith("/interventions/int1")) data = intervention;
     else if (path.endsWith("/interventions")) data = [intervention];

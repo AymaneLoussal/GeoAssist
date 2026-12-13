@@ -121,10 +121,10 @@ test("authentication in a real browser", async () => {
     await page.getByRole("button", { name: "Démarrer" }).click();
     await page.getByRole("button", { name: "Terminer" }).waitFor();
     await page.getByRole("button", { name: "Terminer" }).click();
-    await page.getByText("Panne proche — terminee", { exact: false }).waitFor();
+    await page.getByText("Panne proche — Terminée", { exact: false }).waitFor();
     await page.getByLabel("Observation", { exact: true }).waitFor({ state: "hidden" });
     const history = page.getByRole("heading", { name: "Historique" }).locator("..");
-    for (const statut of ["a_prendre_en_charge", "affectee", "en_cours", "terminee"]) await history.getByText(statut, { exact: false }).waitFor();
+    for (const statut of ["À prendre en charge", "Affectée", "En cours", "Terminée"]) await history.getByText(statut, { exact: true }).waitFor();
     await page.reload();
     await page.getByText("Espace Technicien").waitFor();
     await page.goto(`${baseUrl}/client`);

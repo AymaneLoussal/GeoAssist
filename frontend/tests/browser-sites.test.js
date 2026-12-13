@@ -159,7 +159,7 @@ test("client sites, active sectors and page states", async () => {
     await page.reload();
     await page.getByRole("alert").waitFor();
     await page.unroute("**/api/sites");
-    await page.route("**/api/statistiques/secteurs?*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([{ secteur: { _id: active.id, libelle: "Secteur actif", actif: true }, total: 3, terminees: 2, moyenneMinutes: 60 }, { secteur: { _id: inactive.id, libelle: "Ancien secteur", actif: false }, total: 1, terminees: 0, moyenneMinutes: null }]) }));
+    await page.route("**/api/statistiques/secteurs?*", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ secteurs: [{ secteur: { _id: active.id, libelle: "Secteur actif", actif: true }, total: 3, terminees: 2, moyenneMinutes: 60 }, { secteur: { _id: inactive.id, libelle: "Ancien secteur", actif: false }, total: 1, terminees: 0, moyenneMinutes: null }], global: { total: 4, terminees: 2, moyenneMinutes: 60 } }) }));
     await page.getByRole("link", { name: "Accueil", exact: true }).click();
     await page.getByText("Moyenne : 60.0 min", { exact: false }).waitFor();
     await page.getByText("Moyenne : Non disponible", { exact: false }).waitFor();

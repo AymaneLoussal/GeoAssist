@@ -1,21 +1,18 @@
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { findUserById } from "../repositories/userRepository.js";
+import { httpError } from "../utils/httpError.js";
 
 export const authenticate = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    const error = new Error("Authentication required");
-    error.statusCode = 401;
-    return next(error);
+    return next(httpError(401, "Authentication required"));
   }
 
   const token = authHeader.slice(7).trim();
   if (!token) {
-    const error = new Error("Authentication required");
-    error.statusCode = 401;
-    return next(error);
+    return next(httpError(401, "Authentication required"));
   }
 
   const jwtSecret = process.env.JWT_SECRET;
@@ -27,22 +24,16 @@ export const authenticate = async (req, res, next) => {
   try {
     decoded = jwt.verify(token, jwtSecret);
   } catch {
-    const error = new Error("Invalid or expired token");
-    error.statusCode = 401;
-    return next(error);
+    return next(httpError(401, "Invalid or expired token"));
   }
 
   if (!decoded?.userId || !mongoose.isValidObjectId(decoded.userId)) {
-    const error = new Error("Invalid or expired token");
-    error.statusCode = 401;
-    return next(error);
+    return next(httpError(401, "Invalid or expired token"));
   }
 
   const user = await findUserById(decoded.userId);
   if (!user) {
-    const error = new Error("Invalid or expired token");
-    error.statusCode = 401;
-    return next(error);
+    return next(httpError(401, "Invalid or expired token"));
   }
 
   req.user = user;
@@ -52,15 +43,11 @@ export const authenticate = async (req, res, next) => {
 export const authorizeRoles = (...allowedRoles) => {
   return (req, res, next) => {
     if (!req.user) {
-      const error = new Error("Authentication required");
-      error.statusCode = 401;
-      return next(error);
+      return next(httpError(401, "Authentication required"));
     }
 
     if (!allowedRoles.includes(req.user.role)) {
-      const error = new Error("Insufficient permissions");
-      error.statusCode = 403;
-      return next(error);
+      return next(httpError(403, "Insufficient permissions"));
     }
 
     next();
