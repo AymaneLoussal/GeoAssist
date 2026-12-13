@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/*.test.js",
-    "test:unit": "node --test tests/business-rules.test.js tests/validation.test.js",
+    "test:unit": "node --test tests/business-rules.test.js tests/validation.test.js tests/error-middleware.test.js",
     "seed": "node src/seed.js",
     "dev": "node --watch src/server.js",
     "start": "node src/server.js"

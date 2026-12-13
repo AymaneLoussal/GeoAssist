@@ -5,8 +5,8 @@ export const notFound = (req, res, next) => {
 };
 
 export const errorHandler = (err, req, res, next) => {
-  let statusCode = err.statusCode || (res.statusCode >= 400 ? res.statusCode : 500);
-  let message = err.message || "Internal server error";
+  let statusCode = err.statusCode || 500;
+  let message = err.message;
 
   if (err.name === "CastError") {
     statusCode = 400;
@@ -20,13 +20,18 @@ export const errorHandler = (err, req, res, next) => {
     statusCode = 409;
     const field = Object.keys(err.keyPattern || {})[0] || "field";
     message = `Duplicate value for ${field}`;
-  } else if (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError") {
-    statusCode = 401;
-    message = "Invalid or expired token";
   }
 
+  // Server errors are logged but their details are never sent to the client
+  const isServerError = statusCode >= 500;
+  if (isServerError) {
+    console.error(err);
+    message = "Internal server error";
+  }
+
+  const showStack = process.env.NODE_ENV === "development" && !isServerError;
   res.status(statusCode).json({
     message,
-    ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
+    ...(showStack && { stack: err.stack }),
   });
 };
