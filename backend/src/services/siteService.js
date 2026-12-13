@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { isValidCoordinates } from "../models/geoPointSchema.js";
+import { isGeoJsonPoint } from "../models/geoPointSchema.js";
 import {
   findSitesByOwner,
   createSite,
@@ -13,6 +13,18 @@ import {
   interventionExistsForSite,
 } from "../repositories/interventionRepository.js";
 import { httpError } from "../utils/httpError.js";
+import { isPlainObject, hasOnlyKeys, isObjectIdString } from "../utils/validation.js";
+
+const SITE_FIELDS = ["nom", "adresse", "secteur", "localisation"];
+
+// Partial update: only the fields that are sent are checked
+const isValidSiteChanges = (data) => {
+  if ("nom" in data && typeof data.nom !== "string") return false;
+  if ("adresse" in data && typeof data.adresse !== "string") return false;
+  if ("secteur" in data && !isObjectIdString(data.secteur)) return false;
+  if ("localisation" in data && !isGeoJsonPoint(data.localisation)) return false;
+  return true;
+};
 
 export const findSitesByClient = async (clientId) => {
   const sites = await findSitesByOwner(clientId);
@@ -25,20 +37,11 @@ export const findSitesByClient = async (clientId) => {
 
 export const createClientSite = async (data, clientId) => {
   const { nom, adresse, secteur, localisation } = data || {};
-  const coordinates = localisation?.coordinates;
   if (
     typeof nom !== "string" ||
     typeof adresse !== "string" ||
-    typeof secteur !== "string" ||
-    !mongoose.isValidObjectId(secteur) ||
-    localisation?.type !== "Point" ||
-    !Array.isArray(coordinates) ||
-    coordinates.length !== 2 ||
-    !coordinates.every((value) => typeof value === "number" && Number.isFinite(value)) ||
-    coordinates[0] < -180 ||
-    coordinates[0] > 180 ||
-    coordinates[1] < -90 ||
-    coordinates[1] > 90
+    !isObjectIdString(secteur) ||
+    !isGeoJsonPoint(localisation)
   ) {
     throw httpError(400, "Invalid site data");
   }
@@ -53,25 +56,15 @@ export const createClientSite = async (data, clientId) => {
 };
 
 export const updateClientSite = async (id, data, clientId) => {
-  const allowed = ["nom", "adresse", "secteur", "localisation"];
   if (
     !mongoose.isValidObjectId(id) ||
-    !data ||
-    typeof data !== "object" ||
-    Array.isArray(data) ||
-    !Object.keys(data).length ||
-    Object.keys(data).some((key) => !allowed.includes(key))
+    !isPlainObject(data) ||
+    Object.keys(data).length === 0 ||
+    !hasOnlyKeys(data, SITE_FIELDS)
   ) {
     throw httpError(400, "Invalid site update");
   }
-  if (
-    ("nom" in data && typeof data.nom !== "string") ||
-    ("adresse" in data && typeof data.adresse !== "string") ||
-    ("secteur" in data &&
-      (typeof data.secteur !== "string" || !mongoose.isValidObjectId(data.secteur))) ||
-    ("localisation" in data &&
-      (data.localisation?.type !== "Point" || !isValidCoordinates(data.localisation?.coordinates)))
-  ) {
+  if (!isValidSiteChanges(data)) {
     throw httpError(400, "Invalid site data");
   }
   const session = await mongoose.startSession();

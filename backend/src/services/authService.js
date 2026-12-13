@@ -3,14 +3,14 @@ import jwt from "jsonwebtoken";
 import { findUserByEmailWithPassword } from "../repositories/userRepository.js";
 import { httpError } from "../utils/httpError.js";
 
+// The email is already trimmed and lowercased by validateLogin
 export const loginUser = async (email, password) => {
   const jwtSecret = process.env.JWT_SECRET;
   if (!jwtSecret) {
     throw new Error("JWT_SECRET is not configured");
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
-  const user = await findUserByEmailWithPassword(normalizedEmail);
+  const user = await findUserByEmailWithPassword(email);
 
   if (!user) {
     throw httpError(401, "Invalid credentials");

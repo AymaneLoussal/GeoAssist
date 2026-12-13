@@ -15,6 +15,32 @@ import {
 import { lockTechnician } from "../repositories/userRepository.js";
 import { INTERVENTION_STATUTS } from "../models/Intervention.js";
 import { httpError } from "../utils/httpError.js";
+import {
+  isPlainObject,
+  hasOnlyKeys,
+  isTextBetween,
+  isObjectIdString,
+} from "../utils/validation.js";
+
+const MIN_RADIUS_KM = 0.1;
+const MAX_RADIUS_KM = 50;
+
+const isValidRadius = (value) =>
+  Number.isFinite(value) && value >= MIN_RADIUS_KM && value <= MAX_RADIUS_KM;
+
+const isValidFilters = (query) => {
+  if (!hasOnlyKeys(query, ["statut", "secteur"])) return false;
+  if (query.statut && !INTERVENTION_STATUTS.includes(query.statut)) return false;
+  if (query.secteur && !isObjectIdString(query.secteur)) return false;
+  return true;
+};
+
+const isValidReport = (data) =>
+  isPlainObject(data) &&
+  hasOnlyKeys(data, ["titre", "description", "site"]) &&
+  isTextBetween(data.titre, 3, 150) &&
+  isTextBetween(data.description, 5, 2000) &&
+  isObjectIdString(data.site);
 
 export const prepareAssignment = (technician, hasActiveMission, date = new Date()) => {
   if (!technician?.disponible || !technician.localisation || hasActiveMission) return null;
@@ -31,11 +57,9 @@ export const previousStatusFor = (next) =>
 export const addNote = async (id, user, data) => {
   if (
     !mongoose.isValidObjectId(id) ||
-    !data ||
-    Object.keys(data).length !== 1 ||
-    typeof data.texte !== "string" ||
-    !data.texte.trim() ||
-    data.texte.trim().length > 1000
+    !isPlainObject(data) ||
+    !hasOnlyKeys(data, ["texte"]) ||
+    !isTextBetween(data.texte, 1, 1000)
   ) {
     throw httpError(400, "Invalid note");
   }
@@ -49,8 +73,8 @@ export const addNote = async (id, user, data) => {
 export const changeStatus = async (id, technicianId, data) => {
   if (
     !mongoose.isValidObjectId(id) ||
-    !data ||
-    Object.keys(data).length !== 1 ||
+    !isPlainObject(data) ||
+    !hasOnlyKeys(data, ["statut"]) ||
     !["en_cours", "terminee"].includes(data.statut)
   ) {
     throw httpError(400, "Invalid status data");
@@ -66,12 +90,9 @@ export const changeStatus = async (id, technicianId, data) => {
 export const takeIntervention = async (id, technicianId, data) => {
   if (
     !mongoose.isValidObjectId(id) ||
-    !data ||
-    Object.keys(data).length !== 1 ||
-    typeof data.rayon !== "number" ||
-    !Number.isFinite(data.rayon) ||
-    data.rayon < 0.1 ||
-    data.rayon > 50
+    !isPlainObject(data) ||
+    !hasOnlyKeys(data, ["rayon"]) ||
+    !isValidRadius(data.rayon)
   ) {
     throw httpError(400, "Invalid assignment data");
   }
@@ -114,15 +135,11 @@ export const takeIntervention = async (id, technicianId, data) => {
 };
 
 export const searchNearby = async (user, query) => {
+  if (!hasOnlyKeys(query, ["rayon"]) || typeof query.rayon !== "string") {
+    throw httpError(400, "Invalid radius");
+  }
   const radius = Number(query.rayon);
-  if (
-    Object.keys(query).length !== 1 ||
-    typeof query.rayon !== "string" ||
-    !query.rayon.trim() ||
-    !Number.isFinite(radius) ||
-    radius < 0.1 ||
-    radius > 50
-  ) {
+  if (!isValidRadius(radius)) {
     throw httpError(400, "Invalid radius");
   }
   if (!user.disponible || !user.localisation || (await technicianHasActiveMission(user._id))) {
@@ -135,12 +152,7 @@ export const searchNearby = async (user, query) => {
 };
 
 export const listInterventions = async (user, query) => {
-  if (
-    Object.keys(query).some((key) => !["statut", "secteur"].includes(key)) ||
-    (query.statut && !INTERVENTION_STATUTS.includes(query.statut)) ||
-    (query.secteur &&
-      (typeof query.secteur !== "string" || !mongoose.isValidObjectId(query.secteur)))
-  ) {
+  if (!isValidFilters(query)) {
     throw httpError(400, "Invalid intervention filters");
   }
   const filter = user.role === "client" ? { client: user._id } : { technicien: user._id };
@@ -163,20 +175,7 @@ export const getIntervention = async (user, id) => {
 };
 
 export const reportBreakdown = async (data, clientId) => {
-  if (
-    !data ||
-    typeof data !== "object" ||
-    Array.isArray(data) ||
-    Object.keys(data).some((key) => !["titre", "description", "site"].includes(key)) ||
-    typeof data.titre !== "string" ||
-    data.titre.trim().length < 3 ||
-    data.titre.trim().length > 150 ||
-    typeof data.description !== "string" ||
-    data.description.trim().length < 5 ||
-    data.description.trim().length > 2000 ||
-    typeof data.site !== "string" ||
-    !mongoose.isValidObjectId(data.site)
-  ) {
+  if (!isValidReport(data)) {
     throw httpError(400, "Invalid intervention data");
   }
   const session = await mongoose.startSession();
