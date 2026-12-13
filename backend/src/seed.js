@@ -12,112 +12,10 @@ import {
   technicianHasActiveMission,
 } from "./repositories/interventionRepository.js";
 import { lockTechnician } from "./repositories/userRepository.js";
+import { users, secteurs, sites, interventions } from "./demoData.js";
 
-const users = [
-  {
-    _id: "627000000000000000000001",
-    nom: "Client Démo 1",
-    email: "client1@geoassist.test",
-    role: "client",
-    password: "Client123!",
-  },
-  {
-    _id: "627000000000000000000002",
-    nom: "Client Démo 2",
-    email: "client2@geoassist.test",
-    role: "client",
-    password: "Client123!",
-  },
-  {
-    _id: "627000000000000000000003",
-    nom: "Technicien Démo 1",
-    email: "tech1@geoassist.test",
-    role: "technicien",
-    password: "Tech123!",
-  },
-  {
-    _id: "627000000000000000000004",
-    nom: "Technicien Démo 2",
-    email: "tech2@geoassist.test",
-    role: "technicien",
-    password: "Tech123!",
-  },
-];
-
-const secteurs = [
-  {
-    _id: "627000000000000000000011",
-    code: "DEMO-SAFI-CENTRE",
-    libelle: "Safi Centre",
-    actif: true,
-  },
-  { _id: "627000000000000000000012", code: "DEMO-SAFI-NORD", libelle: "Safi Nord", actif: true },
-  { _id: "627000000000000000000013", code: "DEMO-SAFI-SUD", libelle: "Safi Sud", actif: false },
-];
-
-const sites = [
-  {
-    _id: "627000000000000000000021",
-    nom: "Démo - Centre 1",
-    adresse: "Avenue Mohammed V, Safi",
-    client: users[0]._id,
-    secteur: secteurs[0]._id,
-    coordinates: [-9.2372, 32.2994],
-  },
-  {
-    _id: "627000000000000000000022",
-    nom: "Démo - Nord 1",
-    adresse: "Route de Marrakech, Safi",
-    client: users[0]._id,
-    secteur: secteurs[1]._id,
-    coordinates: [-9.229, 32.312],
-  },
-  {
-    _id: "627000000000000000000023",
-    nom: "Démo - Sud 1",
-    adresse: "Route de Souiria, Safi",
-    client: users[0]._id,
-    secteur: secteurs[2]._id,
-    coordinates: [-9.2275, 32.282],
-  },
-  {
-    _id: "627000000000000000000024",
-    nom: "Démo - Centre 2",
-    adresse: "Boulevard Zerktouni, Safi",
-    client: users[1]._id,
-    secteur: secteurs[0]._id,
-    coordinates: [-9.2385, 32.2965],
-  },
-  {
-    _id: "627000000000000000000025",
-    nom: "Démo - Nord 2",
-    adresse: "Quartier Sidi Bouzid, Safi",
-    client: users[1]._id,
-    secteur: secteurs[1]._id,
-    coordinates: [-9.24, 32.322],
-  },
-  {
-    _id: "627000000000000000000026",
-    nom: "Démo - Sud 2",
-    adresse: "Quartier Plateau, Safi",
-    client: users[1]._id,
-    secteur: secteurs[2]._id,
-    coordinates: [-9.2175, 32.287],
-  },
-];
-
-const interventionData = [
-  { site: 0, statut: "a_prendre_en_charge" },
-  { site: 1, statut: "a_prendre_en_charge" },
-  { site: 3, statut: "a_prendre_en_charge" },
-  { site: 4, statut: "a_prendre_en_charge" },
-  { site: 0, statut: "affectee", technicien: 2 },
-  { site: 3, statut: "en_cours", technicien: 3 },
-  { site: 0, statut: "terminee", technicien: 2, minutes: 30 },
-  { site: 0, statut: "terminee", technicien: 3, minutes: 90 },
-  { site: 3, statut: "terminee", technicien: 2, minutes: 45 },
-  { site: 4, statut: "terminee", technicien: 3, minutes: 75 },
-];
+const CONFLICT_HELP =
+  "Existing records were not modified. Run npm run seed:reset to replace old demo data.";
 
 async function seed() {
   if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is required");
@@ -134,7 +32,7 @@ async function seed() {
         existing.role !== user.role ||
         !(await bcrypt.compare(user.password, existing.password)))
     ) {
-      throw new Error(`Demo user conflict: ${user.email}. Existing records were not modified.`);
+      throw new Error(`Demo user conflict: ${user.email}. ${CONFLICT_HELP}`);
     }
   }
   for (const secteur of secteurs) {
@@ -145,7 +43,7 @@ async function seed() {
         existing.code !== secteur.code ||
         existing.actif !== secteur.actif)
     ) {
-      throw new Error(`Demo sector conflict: ${secteur.code}. Existing records were not modified.`);
+      throw new Error(`Demo sector conflict: ${secteur.code}. ${CONFLICT_HELP}`);
     }
   }
   for (const site of sites) {
@@ -157,14 +55,33 @@ async function seed() {
         !existing.secteur.equals(site.secteur) ||
         existing.localisation.coordinates.some((value, index) => value !== site.coordinates[index]))
     ) {
-      throw new Error(`Demo site conflict: ${site._id}. Existing records were not modified.`);
+      throw new Error(`Demo site conflict: ${site._id}. ${CONFLICT_HELP}`);
+    }
+  }
+
+  for (const item of interventions) {
+    const existing = await Intervention.findById(item._id);
+    if (
+      existing &&
+      (!existing.site.equals(sites[item.site]._id) ||
+        !existing.client.equals(sites[item.site].client) ||
+        existing.titre !== item.titre)
+    ) {
+      throw new Error(`Demo intervention conflict: ${item._id}. ${CONFLICT_HELP}`);
     }
   }
 
   const counts = { users: 0, secteurs: 0, sites: 0, interventions: 0 };
-  for (const user of users) {
+  for (const { coordinates, ...user } of users) {
     if (!(await User.exists({ _id: user._id }))) {
-      await User.create({ ...user, password: await bcrypt.hash(user.password, 10) });
+      await User.create({
+        ...user,
+        password: await bcrypt.hash(user.password, 10),
+        ...(coordinates && {
+          localisation: { type: "Point", coordinates },
+          positionUpdatedAt: new Date(Date.UTC(2026, 0, 1, 8)),
+        }),
+      });
       counts.users++;
     }
   }
@@ -181,18 +98,10 @@ async function seed() {
     }
   }
   await Intervention.init();
-  for (let index = 0; index < interventionData.length; index++) {
-    const item = interventionData[index];
-    const id = `6270000000000000000000${String(31 + index).padStart(2, "0")}`;
-    const existing = await Intervention.findById(id);
-    if (existing) {
-      if (
-        !existing.site.equals(sites[item.site]._id) ||
-        !existing.client.equals(sites[item.site].client)
-      )
-        throw new Error(`Demo intervention conflict: ${id}`);
-      continue;
-    }
+  for (let index = 0; index < interventions.length; index++) {
+    const item = interventions[index];
+    const id = item._id;
+    if (await Intervention.exists({ _id: id })) continue;
     const session = await mongoose.startSession();
     try {
       await session.withTransaction(async () => {
@@ -201,8 +110,11 @@ async function seed() {
           sites[item.site].client,
           session,
         );
-        if (!site || !(await findSecteurById(site.secteur, session))?.actif)
-          throw new Error("Demo site missing or inactive");
+        if (!site) throw new Error("Demo site missing");
+        // Only the historical Sud interventions may use the inactive sector
+        const secteur = await findSecteurById(site.secteur, session);
+        if (!secteur?.actif && !item.beforeSectorDeactivation)
+          throw new Error("Demo site sector is inactive");
         const createdAt = new Date(Date.UTC(2026, 0, 1, 9 + index));
         const history = [{ statut: "a_prendre_en_charge", acteur: site.client, date: createdAt }];
         const technician = item.technicien === undefined ? null : users[item.technicien]._id;
@@ -228,8 +140,8 @@ async function seed() {
         await createIntervention(
           {
             _id: id,
-            titre: `Panne démo ${index + 1}`,
-            description: "Intervention de démonstration",
+            titre: item.titre,
+            description: item.description,
             client: site.client,
             site: site._id,
             secteur: site.secteur,
